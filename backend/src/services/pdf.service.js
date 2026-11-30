@@ -12,6 +12,30 @@ export const INVOICES_DIR = path.resolve(__dirname, '../../invoices');
 // Local folder for saved inventory reports: backend/reports
 export const REPORTS_DIR = path.resolve(__dirname, '../../reports');
 
+// Official Brand & Store Master Details
+export const OFFICIAL_STORE_NAME = 'JI PERFUME';
+export const OFFICIAL_STORE_ADDRESS = '1st Floor, JI Perfume, shop no 118-119, Callista mall, below Hotel Deliza, near Pantaloons & La Pino’z Pizza, Baben, Bardoli, Gujarat 394601';
+export const OFFICIAL_STORE_PHONE = '+91 9316142552 / +91 8849396770';
+export const OFFICIAL_STORE_GSTIN = '24FNQPP9253Q1ZS';
+
+// Candidate logo file paths
+const CANDIDATE_LOGO_PATHS = [
+  path.resolve(__dirname, '../../assets/logo_transparent.png'),
+  path.resolve(__dirname, '../../../frontend/public/logo_transparent.png'),
+  path.resolve(process.cwd(), 'backend/assets/logo_transparent.png'),
+  path.resolve(process.cwd(), 'frontend/public/logo_transparent.png'),
+  path.resolve(process.cwd(), 'assets/logo_transparent.png'),
+];
+
+export function getLogoPath() {
+  for (const candidate of CANDIDATE_LOGO_PATHS) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 /**
  * Convert numerical monetary amount into Indian English words
  * @param {number|string} amount 
@@ -146,15 +170,21 @@ export function generateInvoicePdfBuffer(invoice) {
       const city = store.city || {};
       const customer = invoice.customer || {};
 
-      const storeName = store.name || 'J I PERFUME';
-      const storeAddress = store.address || 'Heritage Bazar, Near Main Gate, Mandvi - 370465, Kutch, Gujarat';
-      const storePhone = store.phone || '+91 98765 43210';
-      const storeGstin = store.gstin || '24AABCJ1234F1Z5';
+      const storeName = store.name || process.env.STORE_NAME || OFFICIAL_STORE_NAME;
+      const storeAddress = (store.address && !store.address.includes('Heritage Bazar') && !store.address.includes('Linking Road'))
+        ? store.address
+        : (process.env.STORE_ADDRESS || OFFICIAL_STORE_ADDRESS);
+      const storePhone = (store.phone && !store.phone.includes('98765 43210'))
+        ? store.phone
+        : (process.env.STORE_PHONE || OFFICIAL_STORE_PHONE);
+      const storeGstin = (store.gstin && !store.gstin.includes('24AABCJ1234F1Z5') && !store.gstin.includes('27AABCJ1234F1Z5'))
+        ? store.gstin
+        : (process.env.STORE_GSTIN || OFFICIAL_STORE_GSTIN);
       const storeUpi = store.upiId || process.env.STORE_UPI_ID || 'jjperfumes@icici';
-      const cityName = city.name || 'Mandvi';
+      const cityName = (city.name && city.name !== 'Mandvi') ? city.name : 'Bardoli';
       const stateName = city.state || 'Gujarat';
       const stateCode = city.stateCode || '24';
-      const jurisdiction = city.jurisdictionText || `Subject to ${cityName} Jurisdiction.`;
+      const jurisdiction = city.jurisdictionText || `Subject to Bardoli Jurisdiction.`;
 
       const dateObj = invoice.createdAt ? new Date(invoice.createdAt) : new Date();
       const dateStr = dateObj.toLocaleDateString('en-IN', {
@@ -184,40 +214,88 @@ export function generateInvoicePdfBuffer(invoice) {
       }
 
       // --- BRAND HEADER ---
+      // Luxury clean header card with gold accent bar
       doc
-        .rect(36, 36, 523, 70)
-        .fill('#1e1b18');
+        .rect(36, 36, 523, 72)
+        .fill('#ffffff');
 
       doc
-        .fillColor('#f59e0b')
-        .fontSize(20)
+        .rect(36, 36, 523, 72)
+        .lineWidth(0.5)
+        .strokeColor('#e2e8f0')
+        .stroke();
+
+      doc
+        .rect(36, 36, 523, 3)
+        .fill('#d97706'); // Warm amber gold top accent
+
+      // Official Brand Logo
+      const logoFile = getLogoPath();
+      if (logoFile) {
+        try {
+          doc.image(logoFile, 46, 44, { fit: [180, 44] });
+          doc
+            .fillColor('#64748b')
+            .fontSize(6.5)
+            .font('Helvetica')
+            .text('HAUTE PARFUMERIE · LUXURY FRAGRANCE HOUSE', 46, 92, { characterSpacing: 0.5 });
+        } catch (imgErr) {
+          console.warn('[PDF Service] Error drawing logo in PDF:', imgErr.message);
+          doc
+            .fillColor('#0f172a')
+            .fontSize(20)
+            .font('Helvetica-Bold')
+            .text('J I   P E R F U M E', 46, 48, { characterSpacing: 2 });
+          doc
+            .fillColor('#64748b')
+            .fontSize(7.5)
+            .font('Helvetica')
+            .text('HAUTE PARFUMERIE · LUXURY FRAGRANCE HOUSE', 48, 72, { characterSpacing: 1 });
+        }
+      } else {
+        doc
+          .fillColor('#0f172a')
+          .fontSize(20)
+          .font('Helvetica-Bold')
+          .text('J I   P E R F U M E', 46, 48, { characterSpacing: 2 });
+        doc
+          .fillColor('#64748b')
+          .fontSize(7.5)
+          .font('Helvetica')
+          .text('HAUTE PARFUMERIE · LUXURY FRAGRANCE HOUSE', 48, 72, { characterSpacing: 1 });
+      }
+
+      // Tax Invoice Title & Meta (Right side)
+      doc
+        .fillColor('#0f172a')
+        .fontSize(15)
         .font('Helvetica-Bold')
-        .text('J I   P E R F U M E', 50, 48, { characterSpacing: 2 });
+        .text('TAX INVOICE', 350, 46, { width: 195, align: 'right' });
 
       doc
-        .fillColor('#e2e8f0')
+        .fillColor('#64748b')
         .fontSize(8)
         .font('Helvetica')
-        .text('HAUTE PARFUMERIE · LUXURY FRAGRANCE HOUSE', 52, 72, { characterSpacing: 1 });
+        .text('Original for Recipient', 350, 65, { width: 195, align: 'right' });
 
       doc
-        .fillColor('#ffffff')
-        .fontSize(14)
-        .font('Helvetica-Bold')
-        .text('TAX INVOICE', 400, 52, { align: 'right' });
-
-      doc
-        .fillColor('#cbd5e1')
+        .fillColor('#b45309')
         .fontSize(8)
+        .font('Helvetica-Bold')
+        .text(`GSTIN: ${storeGstin}`, 350, 77, { width: 195, align: 'right' });
+
+      doc
+        .fillColor('#64748b')
+        .fontSize(7.5)
         .font('Helvetica')
-        .text(`Original for Recipient`, 400, 72, { align: 'right' });
+        .text('Callista Mall, Baben, Bardoli', 350, 89, { width: 195, align: 'right' });
 
       // --- STORE & INVOICE DETAILS METADATA ---
-      let y = 118;
+      let y = 116;
 
       // Store Details Box (Left)
       doc
-        .rect(36, y, 255, 95)
+        .rect(36, y, 255, 100)
         .lineWidth(0.5)
         .strokeColor('#e2e8f0')
         .stroke();
@@ -230,23 +308,23 @@ export function generateInvoicePdfBuffer(invoice) {
         .fillColor('#334155')
         .fontSize(8)
         .font('Helvetica-Bold')
-        .text('OUTLET / STORE DETAILS', 44, y + 5);
+        .text('STORE / OUTLET DETAILS', 44, y + 5);
 
       doc
         .fillColor('#0f172a')
         .fontSize(9)
         .font('Helvetica-Bold')
-        .text(storeName, 44, y + 24)
+        .text(storeName, 44, y + 23)
         .font('Helvetica')
-        .fontSize(8)
+        .fontSize(7)
         .fillColor('#475569')
-        .text(storeAddress, 44, y + 37, { width: 235 })
-        .text(`Phone: ${storePhone} · GSTIN: ${storeGstin}`, 44, y + 68)
-        .text(`State: ${stateName} (Code: ${stateCode})`, 44, y + 80);
+        .text(storeAddress, 44, y + 35, { width: 238, lineGap: 1.5 })
+        .text(`Phone: ${storePhone}`, 44, y + 68)
+        .text(`GSTIN: ${storeGstin} · State: ${stateName} (${stateCode})`, 44, y + 79);
 
       // Invoice Details Box (Right)
       doc
-        .rect(298, y, 261, 95)
+        .rect(298, y, 261, 100)
         .lineWidth(0.5)
         .strokeColor('#e2e8f0')
         .stroke();
@@ -265,21 +343,21 @@ export function generateInvoicePdfBuffer(invoice) {
         .fillColor('#0f172a')
         .fontSize(9)
         .font('Helvetica-Bold')
-        .text(`Invoice No: ${invoice.invoiceNumber}`, 306, y + 24)
+        .text(`Invoice No: ${invoice.invoiceNumber}`, 306, y + 23)
         .font('Helvetica')
         .fontSize(8)
         .fillColor('#475569')
         .text(`Date & Time: ${dateStr} at ${timeStr}`, 306, y + 37)
-        .text(`Payment Mode: ${invoice.paymentMethod || 'UPI / Cash'}`, 306, y + 50)
-        .text(`Payment Status: ${invoice.paymentStatus === 'PAID' ? 'PAID IN FULL' : 'PARTIALLY PAID'}`, 306, y + 63);
+        .text(`Payment Mode: ${invoice.paymentMethod || 'UPI / Cash'}`, 306, y + 51)
+        .text(`Payment Status: ${invoice.paymentStatus === 'PAID' ? 'PAID IN FULL' : 'PARTIALLY PAID'}`, 306, y + 65);
 
       if (invoice.paymentStatus === 'PAID') {
-        doc.rect(480, y + 60, 65, 16).fill('#ecfdf5');
-        doc.fillColor('#065f46').font('Helvetica-Bold').fontSize(7.5).text('PAID', 480, y + 64, { width: 65, align: 'center' });
+        doc.rect(480, y + 62, 65, 16).fill('#ecfdf5');
+        doc.fillColor('#065f46').font('Helvetica-Bold').fontSize(7.5).text('PAID', 480, y + 66, { width: 65, align: 'center' });
       }
 
       // Customer Details (Banner)
-      y = 222;
+      y = 224;
       doc
         .rect(36, y, 523, 40)
         .lineWidth(0.5)
@@ -556,30 +634,53 @@ export function generateLowStockPdfBuffer({ storeGroups = [], totalItems = 0, th
 
       function drawPageHeader() {
         // Gold top accent line
-        doc.rect(30, 30, 535, 3).fill('#f59e0b');
-        // Charcoal brand banner
-        doc.rect(30, 33, 535, 58).fill('#1e1b18');
+        doc.rect(30, 30, 535, 3).fill('#d97706');
+        // Clean white brand banner
+        doc.rect(30, 33, 535, 58).fill('#ffffff');
+        doc.rect(30, 33, 535, 58).lineWidth(0.5).strokeColor('#e2e8f0').stroke();
+
+        const logoFile = getLogoPath();
+        if (logoFile) {
+          try {
+            doc.image(logoFile, 42, 38, { fit: [150, 38] });
+            doc
+              .fillColor('#64748b')
+              .fontSize(6)
+              .font('Helvetica')
+              .text('HAUTE PARFUMERIE · LUXURY INVENTORY CONTROL', 42, 79, { characterSpacing: 0.5 });
+          } catch (e) {
+            doc
+              .fillColor('#0f172a')
+              .fontSize(16)
+              .font('Helvetica-Bold')
+              .text('JI PERFUME', 45, 43, { characterSpacing: 2 });
+            doc
+              .fillColor('#64748b')
+              .fontSize(7)
+              .font('Helvetica')
+              .text('HAUTE PARFUMERIE · LUXURY INVENTORY CONTROL', 47, 65, { characterSpacing: 1 });
+          }
+        } else {
+          doc
+            .fillColor('#0f172a')
+            .fontSize(16)
+            .font('Helvetica-Bold')
+            .text('JI PERFUME', 45, 43, { characterSpacing: 2 });
+          doc
+            .fillColor('#64748b')
+            .fontSize(7)
+            .font('Helvetica')
+            .text('HAUTE PARFUMERIE · LUXURY INVENTORY CONTROL', 47, 65, { characterSpacing: 1 });
+        }
 
         doc
-          .fillColor('#f59e0b')
-          .fontSize(18)
-          .font('Helvetica-Bold')
-          .text('J I   P E R F U M E', 45, 43, { characterSpacing: 2 });
-
-        doc
-          .fillColor('#cbd5e1')
-          .fontSize(7.5)
-          .font('Helvetica')
-          .text('HAUTE PARFUMERIE · LUXURY INVENTORY CONTROL', 47, 65, { characterSpacing: 1 });
-
-        doc
-          .fillColor('#ffffff')
+          .fillColor('#0f172a')
           .fontSize(12)
           .font('Helvetica-Bold')
           .text('LOW STOCK REPORT', 380, 45, { align: 'right' });
 
         doc
-          .fillColor('#94a3b8')
+          .fillColor('#64748b')
           .fontSize(7.5)
           .font('Helvetica')
           .text(`Generated: ${dateStr} at ${timeStr}`, 380, 64, { align: 'right' });

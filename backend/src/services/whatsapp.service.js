@@ -11,12 +11,12 @@ import { generateInvoicePdfBuffer, saveInvoicePdfLocally } from './pdf.service.j
  */
 export function formatInvoiceWhatsAppMessage(invoice) {
   const store = invoice.store || {};
-  const city = store.city?.name || 'Mandvi';
+  const city = store.city?.name || 'Bardoli';
   const customer = invoice.customer || {};
   const customerName = customer.name || 'Valued Customer';
-  const storeName = store.name || process.env.STORE_NAME || 'JJ PERFUME';
-  const storePhone = store.phone || process.env.STORE_PHONE || '+91 93161 41552';
-  const storeGstin = store.gstin || process.env.STORE_GSTIN || '27AABCJ1234F1Z5';
+  const storeName = store.name || process.env.STORE_NAME || 'JI PERFUME';
+  const storePhone = store.phone || process.env.STORE_PHONE || '+91 9316142552 / +91 8849396770';
+  const storeGstin = store.gstin || process.env.STORE_GSTIN || '24FNQPP9253Q1ZS';
 
   const dateObj = invoice.createdAt ? new Date(invoice.createdAt) : new Date();
   const dateStr = dateObj.toLocaleDateString('en-IN', {

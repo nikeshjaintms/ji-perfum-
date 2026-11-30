@@ -20,13 +20,17 @@ export default function InvoicePrintModal({ invoice, mode = 'a4', onClose }) {
   const store = invoice.store || {};
   const city = store.city || {};
 
-  const storeName = store.name || 'J I Perfume';
-  const storeAddress = store.address || 'Heritage Bazar, Near Main Gate, Mandvi - 370465, Kutch, Gujarat';
-  const storePhone = store.phone || '+91 98765 43210';
-  const storeGstin = store.gstin || '24AABCJ1234F1Z5';
+  const OFFICIAL_ADDRESS = '1st Floor, JI Perfume, shop no 118-119, Callista mall, below Hotel Deliza, near Pantaloons & La Pino’z Pizza, Baben, Bardoli, Gujarat 394601';
+  const OFFICIAL_PHONE = '+91 9316142552 / +91 8849396770';
+  const OFFICIAL_GSTIN = '24FNQPP9253Q1ZS';
+
+  const storeName = store.name || 'JI Perfume';
+  const storeAddress = (store.address && !store.address.includes('Heritage Bazar')) ? store.address : OFFICIAL_ADDRESS;
+  const storePhone = (store.phone && !store.phone.includes('98765 43210')) ? store.phone : OFFICIAL_PHONE;
+  const storeGstin = (store.gstin && !store.gstin.includes('24AABCJ1234F1Z5')) ? store.gstin : OFFICIAL_GSTIN;
   const stateName = city.state || 'Gujarat';
   const stateCode = city.stateCode || '24';
-  const jurisdictionText = city.jurisdictionText || 'Subject to Mandvi Jurisdiction.';
+  const jurisdictionText = city.jurisdictionText || 'Subject to Bardoli Jurisdiction.';
   const storeUpi = store.upiId || 'jjperfumes@icici';
 
   // Generate or resolve Dynamic QR code
@@ -311,7 +315,7 @@ export default function InvoicePrintModal({ invoice, mode = 'a4', onClose }) {
               {!hideLetterhead && (
                 <div className="border border-dashed border-gray-400 p-3 mb-2 flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    <img src="/logo.webp" alt={storeName} className="h-10 object-contain" />
+                    <img src="/logo_transparent.png" alt={storeName} className="h-10 object-contain" />
                     <div>
                       <h1 className="text-base font-bold tracking-wider uppercase text-blue-900 font-serif">
                         {storeName}
@@ -519,7 +523,7 @@ export default function InvoicePrintModal({ invoice, mode = 'a4', onClose }) {
               {!hideLetterhead && (
                 <div className="text-center pb-2 border-b border-dashed border-black space-y-0.5">
                   <div className="flex justify-center mb-1">
-                    <img src="/logo.webp" alt={storeName} className="h-8 object-contain" />
+                    <img src="/logo_transparent.png" alt={storeName} className="h-8 object-contain" />
                   </div>
                   <div className="font-bold text-xs uppercase tracking-wider">{storeName}</div>
                   <div className="text-[9px]">{storeAddress}</div>
