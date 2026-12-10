@@ -407,4 +407,23 @@ export const inwardService = {
   },
 };
 
+export const shopifyAPI = {
+  getStatus: async () => {
+    const res = await api.get('/shopify/status');
+    return res.data;
+  },
+  pushProducts: async (productIds = []) => {
+    const res = await api.post('/shopify/products/push', { productIds });
+    return res.data;
+  },
+  pullInventory: async () => {
+    const res = await api.post('/shopify/inventory/pull');
+    return res.data;
+  },
+  syncInventory: async (storeId) => {
+    const res = await api.post('/shopify/inventory/sync', storeId ? { storeId } : {});
+    return res.data;
+  },
+};
+
 export default api;

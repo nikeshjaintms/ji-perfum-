@@ -29,7 +29,7 @@ import {Package,
   FolderTree,
   ChevronDown
 } from 'lucide-react';
-import { productService, storeService } from '../../services/api';
+import { productService, storeService, shopifyAPI } from '../../services/api';
 import { hasPermission } from '../../utils/permissions';
 
 export default function ProductsView({
@@ -347,6 +347,25 @@ export default function ProductsView({
   const handleSortChange = (newSort) => {
     setSortConfig(newSort);
     setPage(1);
+  };
+
+  const [shopifySyncing, setShopifySyncing] = useState(false);
+
+  const handleShopifySync = async () => {
+    if (shopifySyncing) return;
+    setShopifySyncing(true);
+    try {
+      const pullRes = await shopifyAPI.pullInventory();
+      const { checkedProducts = 0, updatedCount = 0 } = pullRes?.data || {};
+      alert(`Shopify Sync complete: checked ${checkedProducts} products, updated ${updatedCount} stock levels.`);
+      if (typeof fetchProducts === 'function') {
+        fetchProducts();
+      }
+    } catch (err) {
+      alert(err?.response?.data?.message || err.message || 'Shopify sync failed');
+    } finally {
+      setShopifySyncing(false);
+    }
   };
 
   const handleOpenAddModal = () => {
@@ -801,6 +820,18 @@ export default function ProductsView({
             >
               <Plus className="w-3.5 h-3.5 text-amber-700" />
               <span>Stock In</span>
+            </button>
+          )}
+
+          {/* Shopify Sync Button */}
+          {canManageStock && (
+            <button
+              onClick={handleShopifySync}
+              disabled={shopifySyncing}
+              className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-xs font-semibold tracking-wide transition flex items-center space-x-1.5 whitespace-nowrap cursor-pointer shadow-xs disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-emerald-700 ${shopifySyncing ? 'animate-spin' : ''}`} />
+              <span>{shopifySyncing ? 'Syncing...' : 'Shopify Sync'}</span>
             </button>
           )}
 
