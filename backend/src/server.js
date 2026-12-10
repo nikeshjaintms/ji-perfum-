@@ -1,6 +1,7 @@
 import './config/env.js';
 import app from './app.js';
 import { initLowStockCron } from './jobs/lowStockCron.js';
+import { initShopifySyncCron } from './jobs/shopifySyncCron.js';
 
 const PORT = process.env.PORT || 5000;
 
@@ -10,4 +11,5 @@ app.listen(PORT, () => {
 
   // Initialize automated background Cron jobs
   initLowStockCron();
+  initShopifySyncCron();
 });

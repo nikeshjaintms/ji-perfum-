@@ -157,6 +157,11 @@ model Product {
   reorderLevel   Int            @default(10)
   isActive       Boolean        @default(true)
 
+  shopifyProductId       String?   @db.VarChar(100)
+  shopifyVariantId       String?   @db.VarChar(100)
+  shopifyInventoryItemId String?   @db.VarChar(100)
+  lastShopifySyncAt      DateTime?
+
   categoryId     String         @db.VarChar(100)
   category       Category       @relation(fields: [categoryId], references: [id])
 
@@ -243,6 +248,8 @@ model Invoice {
   paymentMethod   PaymentMethod @default(UPI_QR)
   
   notes           String?       @db.Text
+  shopifyOrderId     String?    @unique @db.VarChar(100)
+  shopifyOrderNumber String?    @db.VarChar(100)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 

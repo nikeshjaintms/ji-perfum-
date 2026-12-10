@@ -3,6 +3,7 @@ import {
   pushProductsToShopify,
   pullInventoryFromShopify,
   syncInventoryToShopify,
+  pullOrdersFromShopify,
 } from './shopify.service.js';
 
 export const getStatus = async (req, res) => {
@@ -39,6 +40,19 @@ export const syncInventory = async (req, res) => {
   try {
     const { storeId } = req.body || {};
     const result = await syncInventoryToShopify({ storeId });
+    return res.json({ success: true, data: result });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ success: false, message: err.message });
+  }
+};
+
+export const pullOrders = async (req, res) => {
+  try {
+    const { storeId } = req.body || {};
+    const result = await pullOrdersFromShopify({
+      cashierId: req.user?.id,
+      storeId: storeId || req.user?.storeId,
+    });
     return res.json({ success: true, data: result });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ success: false, message: err.message });

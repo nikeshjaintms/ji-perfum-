@@ -178,15 +178,30 @@ export async function pullInventoryFromShopify() {
 
       if (!erpProduct) continue;
 
+      const shopifyIds = {
+        shopifyProductId: String(sp.id),
+        shopifyVariantId: String(variant.id),
+        shopifyInventoryItemId: variant.inventory_item_id ? String(variant.inventory_item_id) : null,
+        lastShopifySyncAt: new Date(),
+      };
+
       if (erpProduct.stockQuantity !== variant.inventory_quantity) {
         await prisma.product.update({
           where: { id: erpProduct.id },
-          data: { stockQuantity: variant.inventory_quantity },
+          data: {
+            stockQuantity: variant.inventory_quantity,
+            ...shopifyIds,
+          },
         });
         updates.push({
           sku: variant.sku,
           previousStock: erpProduct.stockQuantity,
           newStock: variant.inventory_quantity,
+        });
+      } else {
+        await prisma.product.update({
+          where: { id: erpProduct.id },
+          data: shopifyIds,
         });
       }
     }
@@ -243,4 +258,109 @@ export async function syncInventoryToShopify({ storeId } = {}) {
   }
 
   return { locationId: primaryLocationId, syncedCount: synced.length, synced };
+}
+
+export async function pullOrdersFromShopify({ cashierId, storeId } = {}) {
+  const data = await shopifyRequest('/orders.json?status=any&limit=50');
+  const orders = data.orders || [];
+
+  let fallbackCashierId = cashierId;
+  if (!fallbackCashierId) {
+    const adminUser = await prisma.user.findFirst({
+      where: { isActive: true },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    fallbackCashierId = adminUser?.id;
+  }
+
+  if (!fallbackCashierId) {
+    const err = new Error('No active user found to assign imported Shopify invoices');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const imported = [];
+  for (const order of orders) {
+    const shopifyOrderId = String(order.id);
+    const existing = await prisma.invoice.findUnique({
+      where: { shopifyOrderId },
+      select: { id: true },
+    });
+    if (existing) continue;
+
+    const lineItems = order.line_items || [];
+    const matchedItems = [];
+    for (const item of lineItems) {
+      if (!item.sku) continue;
+      const product = await prisma.product.findUnique({
+        where: { sku: item.sku },
+        select: { id: true, name: true, sku: true, taxRate: true },
+      });
+      if (!product) continue;
+
+      const qty = Number(item.quantity) || 1;
+      const unitPrice = Number(item.price) || 0;
+      const totalAmount = unitPrice * qty;
+      matchedItems.push({
+        productId: product.id,
+        productName: product.name,
+        sku: product.sku,
+        quantity: qty,
+        unitPrice,
+        taxRate: Number(product.taxRate) || 18,
+        taxAmount: 0,
+        totalAmount,
+      });
+    }
+
+    if (matchedItems.length === 0) continue;
+
+    const subtotal = Number(order.subtotal_price) || matchedItems.reduce((s, i) => s + i.totalAmount, 0);
+    const taxAmount = Number(order.total_tax) || 0;
+    const grandTotal = Number(order.total_price) || subtotal + taxAmount;
+    const isPaid = order.financial_status === 'paid';
+
+    const created = await prisma.$transaction(async (tx) => {
+      const invoice = await tx.invoice.create({
+        data: {
+          invoiceNumber: `SHP-${order.order_number || shopifyOrderId}`,
+          cashierId: fallbackCashierId,
+          storeId: storeId || null,
+          subtotal,
+          taxableAmount: subtotal,
+          taxAmount,
+          grandTotal,
+          paidAmount: isPaid ? grandTotal : 0,
+          dueAmount: isPaid ? 0 : grandTotal,
+          paymentStatus: isPaid ? 'PAID' : 'PENDING',
+          paymentMethod: 'ONLINE',
+          notes: `Imported from Shopify Order #${order.order_number || shopifyOrderId}`,
+          shopifyOrderId,
+          shopifyOrderNumber: order.name || `#${order.order_number || shopifyOrderId}`,
+          items: {
+            create: matchedItems,
+          },
+        },
+      });
+
+      for (const item of matchedItems) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stockQuantity: { decrement: item.quantity } },
+        });
+      }
+
+      return invoice;
+    });
+
+    imported.push({
+      invoiceId: created.id,
+      invoiceNumber: created.invoiceNumber,
+      shopifyOrderId,
+      grandTotal,
+    });
+  }
+
+  return { checkedOrders: orders.length, importedCount: imported.length, imported };
 }
