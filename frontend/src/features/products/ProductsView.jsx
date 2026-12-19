@@ -1489,9 +1489,11 @@ export default function ProductsView({
                         <input
                           type="number"
                           min="0"
-                          value={formData.storeStocks?.[st.id] ?? 0}
+                          placeholder="0"
+                          value={formData.storeStocks?.[st.id] ?? ''}
                           onChange={(e) => {
-                            const val = Math.max(0, parseInt(e.target.value) || 0);
+                            const raw = e.target.value;
+                            const val = raw === '' ? '' : Math.max(0, parseInt(raw, 10) || 0);
                             setFormData({
                               ...formData,
                               storeStocks: {

@@ -20,7 +20,7 @@ export default function AddOutletModal({ onClose, onStoreCreated }) {
   const [storeAddress, setStoreAddress] = useState('');
   const [storePhone, setStorePhone] = useState('');
   const [storeGstin, setStoreGstin] = useState('');
-  const [storeUpi, setStoreUpi] = useState('jiperfume@icici');
+  const [storeUpi, setStoreUpi] = useState('');
   const [storeErrors, setStoreErrors] = useState({});
   const [storeTouched, setStoreTouched] = useState({});
 
@@ -103,7 +103,7 @@ export default function AddOutletModal({ onClose, onStoreCreated }) {
   const validateGSTIN = (gstin, expectedCode) => {
     const trimmed = (gstin || '').trim().toUpperCase();
     if (!trimmed) {
-      return undefined; // Optional
+      return 'GSTIN is required.';
     }
     if (trimmed.length !== 15) {
       return 'GSTIN must be exactly 15 characters long.';
@@ -153,9 +153,7 @@ export default function AddOutletModal({ onClose, onStoreCreated }) {
     }
 
     const trimmedUpi = (storeUpi || '').trim();
-    if (!trimmedUpi) {
-      errors.storeUpi = 'Store UPI ID is required for QR billing.';
-    } else if (!trimmedUpi.includes('@') || trimmedUpi.length < 5) {
+    if (trimmedUpi && (!trimmedUpi.includes('@') || trimmedUpi.length < 5)) {
       errors.storeUpi = 'Invalid UPI ID format (e.g. jiperfume@icici). Must contain "@".';
     }
 
@@ -197,7 +195,7 @@ export default function AddOutletModal({ onClose, onStoreCreated }) {
         address: storeAddress.trim(),
         phone: storePhone.trim(),
         gstin: storeGstin.trim().toUpperCase() || null,
-        upiId: storeUpi.trim() || 'jiperfume@icici',
+        upiId: storeUpi.trim() || null,
       });
 
       if (res.success && res.data) {
@@ -451,7 +449,7 @@ export default function AddOutletModal({ onClose, onStoreCreated }) {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-medium text-slate-700 block">
-                    GSTIN <span className="text-slate-400 font-normal">(Optional)</span>
+                    GSTIN *
                   </label>
                   <span className={`text-[10px] font-mono ${storeGstin.length === 15 ? 'text-emerald-600 font-semibold' : 'text-slate-400'}`}>
                     {storeGstin.length}/15
@@ -499,7 +497,7 @@ export default function AddOutletModal({ onClose, onStoreCreated }) {
             {/* UPI ID */}
             <div>
               <label className="text-xs font-medium text-slate-700 block mb-1">
-                Store UPI ID for Dynamic QR *
+                Store UPI ID for Dynamic QR (Optional)
               </label>
               <input
                 type="text"

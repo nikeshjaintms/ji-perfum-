@@ -364,3 +364,52 @@ export async function pullOrdersFromShopify({ cashierId, storeId } = {}) {
 
   return { checkedOrders: orders.length, importedCount: imported.length, imported };
 }
+
+export async function getShopifyDashboardData() {
+  const status = getShopifyConfigStatus();
+
+  const [syncedProducts, importedOrders, totalActiveProducts] = await Promise.all([
+    prisma.product.findMany({
+      where: { shopifyProductId: { not: null } },
+      select: {
+        id: true,
+        name: true,
+        sku: true,
+        sellingPrice: true,
+        stockQuantity: true,
+        shopifyProductId: true,
+        shopifyVariantId: true,
+        lastShopifySyncAt: true,
+      },
+      orderBy: { lastShopifySyncAt: 'desc' },
+      take: 50,
+    }),
+    prisma.invoice.findMany({
+      where: { shopifyOrderId: { not: null } },
+      select: {
+        id: true,
+        invoiceNumber: true,
+        shopifyOrderId: true,
+        shopifyOrderNumber: true,
+        grandTotal: true,
+        paymentStatus: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    }),
+    prisma.product.count({ where: { isActive: true } }),
+  ]);
+
+  return {
+    status,
+    summary: {
+      totalActiveProducts,
+      syncedProductsCount: syncedProducts.length,
+      importedOrdersCount: importedOrders.length,
+      storeDomain: (process.env.SHOPIFY_STORE_DOMAIN || '').trim(),
+    },
+    syncedProducts,
+    importedOrders,
+  };
+}

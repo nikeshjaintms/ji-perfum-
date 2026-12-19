@@ -412,6 +412,10 @@ export const shopifyAPI = {
     const res = await api.get('/shopify/status');
     return res.data;
   },
+  getDashboard: async () => {
+    const res = await api.get('/shopify/dashboard');
+    return res.data;
+  },
   pushProducts: async (productIds = []) => {
     const res = await api.post('/shopify/products/push', { productIds });
     return res.data;
@@ -422,6 +426,10 @@ export const shopifyAPI = {
   },
   syncInventory: async (storeId) => {
     const res = await api.post('/shopify/inventory/sync', storeId ? { storeId } : {});
+    return res.data;
+  },
+  pullOrders: async (storeId) => {
+    const res = await api.post('/shopify/orders/pull', storeId ? { storeId } : {});
     return res.data;
   },
 };

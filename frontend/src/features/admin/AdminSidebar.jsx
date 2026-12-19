@@ -16,7 +16,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Lock,
-  X
+  X,
+  ShoppingBag
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { hasPermission } from '../../utils/permissions';
@@ -50,6 +51,14 @@ export const ADMIN_MASTERS_LIST = [
     shortLabel: 'Products',
     desc: 'Catalog, SKUs, barcode & stock',
     icon: Sparkles,
+    requiredPermission: 'products:view',
+  },
+  { 
+    id: 'shopify', 
+    label: 'Shopify Sync', 
+    shortLabel: 'Shopify',
+    desc: 'Store stock & order sync',
+    icon: ShoppingBag,
     requiredPermission: 'products:view',
   },
   { 

@@ -6,12 +6,14 @@ import CategoriesView from '../categories/CategoriesView';
 import OutletsView from '../outlets/OutletsView';
 import UsersView from '../users/UsersView';
 import RolesPermissionsView from './RolesPermissionsView';
+import ShopifyDashboardView from '../shopify/ShopifyDashboardView';
 import { hasPermission } from '../../utils/permissions';
 import { Lock } from 'lucide-react';
 
 export const ADMIN_MASTERS = [
   { id: 'dashboard', label: 'Executive Dashboard', requiredPermission: 'dashboard:view' },
   { id: 'inward', label: 'Stock Inward & Distribution', requiredPermission: 'inward:view' },
+  { id: 'shopify', label: 'Shopify Sync', requiredPermission: 'products:view' },
   { id: 'products', label: 'Products Master', requiredPermission: 'products:view' },
   { id: 'categories', label: 'Category Master', requiredPermission: 'categories:view' },
   { id: 'outlets', label: 'Outlet & Store Master', requiredPermission: 'stores:view' },
@@ -66,6 +68,10 @@ export default function AdminPanelView({
             onOpenQuickStockInModal={onOpenQuickStockInModal}
           />
         )
+      )}
+
+      {activeMaster === 'shopify' && (
+        <ShopifyDashboardView />
       )}
 
       {activeMaster === 'inward' && (

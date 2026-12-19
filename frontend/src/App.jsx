@@ -143,7 +143,7 @@ function AdminPortalRoute({
   const { masterTab } = useParams();
   const navigate = useNavigate();
 
-  const validMasters = ['dashboard', 'inward', 'products', 'categories', 'outlets', 'users', 'roles'];
+  const validMasters = ['dashboard', 'inward', 'products', 'categories', 'outlets', 'users', 'roles', 'shopify'];
   const activeMaster = validMasters.includes(masterTab) ? masterTab : 'dashboard';
 
   const handleSelectMaster = (m) => {

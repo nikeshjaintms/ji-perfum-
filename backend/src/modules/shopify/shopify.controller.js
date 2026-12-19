@@ -4,6 +4,7 @@ import {
   pullInventoryFromShopify,
   syncInventoryToShopify,
   pullOrdersFromShopify,
+  getShopifyDashboardData,
 } from './shopify.service.js';
 
 export const getStatus = async (req, res) => {
@@ -54,6 +55,15 @@ export const pullOrders = async (req, res) => {
       storeId: storeId || req.user?.storeId,
     });
     return res.json({ success: true, data: result });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ success: false, message: err.message });
+  }
+};
+
+export const getDashboard = async (req, res) => {
+  try {
+    const data = await getShopifyDashboardData();
+    return res.json({ success: true, data });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ success: false, message: err.message });
   }
