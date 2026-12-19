@@ -374,14 +374,16 @@ export default function DynamicQrModal({ invoiceData, onClose, onPrintInvoice, o
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={handlePayWithRazorpay}
-                className="w-full py-3 px-4 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-semibold rounded-lg text-sm shadow transition flex items-center justify-center space-x-2 cursor-pointer"
-              >
-                <CreditCard className="w-4 h-4" />
-                <span>Open Razorpay Checkout</span>
-              </button>
+              {import.meta.env.VITE_ENABLE_RAZORPAY === 'true' && (
+                <button
+                  type="button"
+                  onClick={handlePayWithRazorpay}
+                  className="w-full py-3 px-4 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-semibold rounded-lg text-sm shadow transition flex items-center justify-center space-x-2 cursor-pointer"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span>Open Razorpay Checkout</span>
+                </button>
+              )}
             </div>
           ) : (
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl w-full text-center">
