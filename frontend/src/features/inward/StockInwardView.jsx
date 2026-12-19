@@ -46,6 +46,17 @@ export default function StockInwardView({
 
   // Modals
   const [isInwardModalOpen, setIsInwardModalOpen] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsInwardModalOpen(false);
+        if (typeof setIsDistributeModalOpen === 'function') setIsDistributeModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
   const [isDistributeModalOpen, setIsDistributeModalOpen] = useState(false);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
 

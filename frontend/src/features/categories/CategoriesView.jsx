@@ -29,6 +29,14 @@ export default function CategoriesView({ onNavigateToProducts = null, currentUse
 
   // Add / Edit Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setIsModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
   const [editingCategory, setEditingCategory] = useState(null);
   const [formData, setFormData] = useState({ name: '', slug: '', description: '' });
   const [formErrors, setFormErrors] = useState({});

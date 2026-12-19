@@ -97,6 +97,17 @@ export default function RolesPermissionsView({ onNavigateToUsers = null, current
 
   // Permission CRUD States
   const [isPermModalOpen, setIsPermModalOpen] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsPermModalOpen(false);
+        if (typeof setIsRoleModalOpen === 'function') setIsRoleModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
   const [isDeletePermModalOpen, setIsDeletePermModalOpen] = useState(false);
   const [editingPerm, setEditingPerm] = useState(null);
   const [permToDelete, setPermToDelete] = useState(null);

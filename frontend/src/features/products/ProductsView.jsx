@@ -167,11 +167,11 @@ export default function ProductsView({
     }
 
     const costStr = String(formData.purchaseCost ?? '').trim();
-    const costNum = Number(costStr);
-    if (costStr === '' || isNaN(costNum)) {
-      errors.purchaseCost = 'Purchase cost is required';
-    } else if (costNum < 0) {
-      errors.purchaseCost = 'Purchase cost cannot be negative';
+    if (costStr !== '') {
+      const costNum = Number(costStr);
+      if (isNaN(costNum) || costNum < 0) {
+        errors.purchaseCost = 'Purchase cost cannot be negative';
+      }
     }
 
     const priceStr = String(formData.sellingPrice ?? '').trim();
@@ -351,6 +351,17 @@ export default function ProductsView({
 
   const [shopifySyncing, setShopifySyncing] = useState(false);
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsModalOpen(false);
+        setIsQuickStockInOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   const handleShopifySync = async () => {
     if (shopifySyncing) return;
     setShopifySyncing(true);
@@ -486,7 +497,7 @@ export default function ProductsView({
         name: formData.name.trim(),
         sku: formData.sku.trim(),
         barcode: formData.barcode ? formData.barcode.trim() : '',
-        purchaseCost: Number(formData.purchaseCost),
+        purchaseCost: Number(formData.purchaseCost || 0),
         sellingPrice: Number(formData.sellingPrice),
         volumeMl: Number(formData.volumeMl) || 100,
       };
@@ -1396,7 +1407,7 @@ export default function ProductsView({
 
                 <div>
                   <label className="text-xs font-medium text-slate-700 block mb-1">
-                    Purchase Cost (₹) <span className="text-rose-600">*</span>
+                    Purchase Cost (₹)
                   </label>
                   <input
                     type="number"

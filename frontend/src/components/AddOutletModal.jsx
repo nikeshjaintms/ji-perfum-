@@ -4,6 +4,14 @@ import { storeService } from '../services/api';
 import statesAndCitiesData from '../data/statesAndCities.json';
 
 export default function AddOutletModal({ onClose, onStoreCreated }) {
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && onClose) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   const [cities, setCities] = useState([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
