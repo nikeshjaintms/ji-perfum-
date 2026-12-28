@@ -71,7 +71,29 @@ export const confirmPayment = async (req, res) => {
     }
 
     if (invoice.paymentStatus === 'PAID') {
-      return res.status(400).json({ success: false, message: 'Invoice is already marked as PAID' });
+      const existingPaidInvoice = await prisma.invoice.findUnique({
+        where: { id: invoiceId },
+        include: {
+          customer: true,
+          store: { include: { city: true } },
+          items: true,
+          payments: true,
+        },
+      });
+      const existingRef = existingPaidInvoice?.payments?.find((p) => p.status === 'PAID')?.transactionReference || null;
+      return res.json({
+        success: true,
+        alreadyPaid: true,
+        message: 'Invoice is already marked as PAID',
+        data: {
+          invoiceId,
+          invoiceNumber: invoice.invoiceNumber,
+          paymentStatus: 'PAID',
+          transactionReference: existingRef,
+          whatsapp: null,
+          invoice: existingPaidInvoice,
+        },
+      });
     }
 
     const finalMethod = invoice.paymentMethod === 'SPLIT' ? 'SPLIT' : (method || invoice.paymentMethod);
@@ -150,16 +172,35 @@ export const confirmPayment = async (req, res) => {
       },
     });
 
-    // Send WhatsApp bill to the customer ONLY when invoice is PAID
+    // Send WhatsApp bill in the background ONLY when invoice is PAID
+    // (Prevents slow/unreachable external WhatsApp APIs from timing out the HTTP response in production)
     let whatsappResult = null;
     if (updatedInvoice && updatedInvoice.paymentStatus === 'PAID') {
-      try {
-        whatsappResult = await sendWhatsAppInvoice(updatedInvoice);
-        if (!whatsappResult?.success) {
-          console.error(`\x1b[31m[Payment Confirmed but WhatsApp Failed]\x1b[0m ${whatsappResult?.message}`);
-        }
-      } catch (wsErr) {
-        console.error('\x1b[31m[WhatsApp invoice dispatch exception]:\x1b[0m', wsErr.message);
+      const cleanPhone = String(updatedInvoice.customer?.phone || '').replace(/\D/g, '').slice(-10);
+      whatsappResult = cleanPhone.length === 10
+        ? {
+            success: true,
+            queued: true,
+            phone: `+91 ${cleanPhone}`,
+            message: `Payment confirmed! Invoice PDF queued for WhatsApp delivery to +91 ${cleanPhone}.`,
+          }
+        : {
+            success: false,
+            message: 'Invalid phone number: Customer must have a valid 10-digit mobile number.',
+          };
+
+      if (cleanPhone.length === 10) {
+        setImmediate(() => {
+          sendWhatsAppInvoice(updatedInvoice)
+            .then((result) => {
+              if (!result?.success) {
+                console.error(`\x1b[31m[Payment Confirmed but WhatsApp Failed]\x1b[0m ${result?.message}`);
+              }
+            })
+            .catch((wsErr) => {
+              console.error('\x1b[31m[WhatsApp invoice dispatch exception]:\x1b[0m', wsErr.message);
+            });
+        });
       }
     }
 
@@ -303,10 +344,32 @@ export const verifyRazorpayPayment = async (req, res) => {
     });
 
     if (updatedInvoice && updatedInvoice.paymentStatus === 'PAID') {
-      whatsappResult = await sendWhatsAppInvoice(updatedInvoice).catch((err) => {
-        console.error('WhatsApp dispatch error:', err.message);
-        return { success: false, message: err.message };
-      });
+      const cleanPhone = String(updatedInvoice.customer?.phone || '').replace(/\D/g, '').slice(-10);
+      whatsappResult = cleanPhone.length === 10
+        ? {
+            success: true,
+            queued: true,
+            phone: `+91 ${cleanPhone}`,
+            message: `Payment verified! Invoice PDF queued for WhatsApp delivery to +91 ${cleanPhone}.`,
+          }
+        : {
+            success: false,
+            message: 'Invalid phone number: Customer must have a valid 10-digit mobile number.',
+          };
+
+      if (cleanPhone.length === 10) {
+        setImmediate(() => {
+          sendWhatsAppInvoice(updatedInvoice)
+            .then((result) => {
+              if (!result?.success) {
+                console.error('WhatsApp dispatch failed:', result?.message);
+              }
+            })
+            .catch((err) => {
+              console.error('WhatsApp dispatch error:', err.message);
+            });
+        });
+      }
     }
 
     return res.json({

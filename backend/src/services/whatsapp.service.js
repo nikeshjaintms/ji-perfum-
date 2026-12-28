@@ -268,11 +268,11 @@ export async function sendWhatsAppTextMessage(phone, messageText, options = {}) 
           formData.append('type', 'application/pdf');
           formData.append('messaging_product', 'whatsapp');
 
-          const uploadRes = await fetch(mediaEndpoint, {
+          const uploadRes = await fetchWithTimeout(mediaEndpoint, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${accessToken}` },
             body: formData,
-          });
+          }, 15000);
 
           const uploadData = await uploadRes.json().catch(() => null);
           if (uploadRes.ok && uploadData?.id) {
@@ -517,6 +517,18 @@ export async function checkAndSendLowStockAlerts(items) {
   return results;
 }
 
+const DEFAULT_WHATSAPP_TIMEOUT_MS = 10000;
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_WHATSAPP_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Send WhatsApp Invoice to customer
  * Uses WHATSAPP_API environment variable
@@ -611,11 +623,11 @@ export async function sendWhatsAppInvoice(invoice) {
           formData.append('type', 'application/pdf');
           formData.append('messaging_product', 'whatsapp');
 
-          const uploadRes = await fetch(mediaEndpoint, {
+          const uploadRes = await fetchWithTimeout(mediaEndpoint, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${accessToken}` },
             body: formData,
-          });
+          }, 15000);
 
           uploadData = await uploadRes.json().catch(() => null);
           if (uploadRes.ok && uploadData?.id) {
@@ -650,7 +662,7 @@ export async function sendWhatsAppInvoice(invoice) {
               },
             };
 
-            const docResponse = await fetch(metaEndpoint, {
+            const docResponse = await fetchWithTimeout(metaEndpoint, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -710,7 +722,7 @@ export async function sendWhatsAppInvoice(invoice) {
               },
             };
 
-            const docTmplRes = await fetch(metaEndpoint, {
+            const docTmplRes = await fetchWithTimeout(metaEndpoint, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -757,7 +769,7 @@ export async function sendWhatsAppInvoice(invoice) {
             },
           };
 
-          templateResponse = await fetch(metaEndpoint, {
+          templateResponse = await fetchWithTimeout(metaEndpoint, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -781,7 +793,7 @@ export async function sendWhatsAppInvoice(invoice) {
           },
         };
 
-        const textResponse = await fetch(metaEndpoint, {
+        const textResponse = await fetchWithTimeout(metaEndpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -843,7 +855,7 @@ export async function sendWhatsAppInvoice(invoice) {
       // 2. Fallback to Fast2SMS Gateway if using Fast2SMS key
       try {
         const apiKey = accessToken || apiUrl;
-        const whatsappResponse = await fetch(`https://www.fast2sms.com/dev/whatsapp`, {
+        const whatsappResponse = await fetchWithTimeout(`https://www.fast2sms.com/dev/whatsapp`, {
           method: 'POST',
           headers: {
             'authorization': apiKey,
@@ -862,7 +874,7 @@ export async function sendWhatsAppInvoice(invoice) {
           apiSuccess = true;
           apiMessage = resData?.message || 'WhatsApp message dispatched successfully';
         } else {
-          const bulkResponse = await fetch(`https://www.fast2sms.com/dev/bulkV2`, {
+          const bulkResponse = await fetchWithTimeout(`https://www.fast2sms.com/dev/bulkV2`, {
             method: 'POST',
             headers: {
               'authorization': apiKey,

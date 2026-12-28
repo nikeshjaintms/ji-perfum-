@@ -502,13 +502,28 @@ export const createInvoice = async (req, res) => {
       console.warn('Failed to save local PDF on invoice creation:', saveErr.message);
     }
 
-    // Trigger WhatsApp notification if payment is already complete (Cash/Card/Split Direct)
+    // Trigger WhatsApp notification in the background ONLY if payment is already complete (Cash/Split Direct)
     let whatsappResult = null;
     if (result.invoice.paymentStatus === 'PAID') {
-      try {
-        whatsappResult = await sendWhatsAppInvoice(result.invoice);
-      } catch (wsErr) {
-        console.warn('WhatsApp invoice dispatch warning:', wsErr.message);
+      const invoiceSnapshot = result.invoice;
+      const cleanPhone = String(invoiceSnapshot.customer?.phone || '').replace(/\D/g, '').slice(-10);
+      whatsappResult = cleanPhone.length === 10
+        ? {
+            success: true,
+            queued: true,
+            phone: `+91 ${cleanPhone}`,
+            message: `Invoice PDF queued for WhatsApp delivery to +91 ${cleanPhone}.`,
+          }
+        : {
+            success: false,
+            message: 'Invalid phone number: Customer must have a valid 10-digit mobile number.',
+          };
+      if (cleanPhone.length === 10) {
+        setImmediate(() => {
+          sendWhatsAppInvoice(invoiceSnapshot).catch((wsErr) => {
+            console.warn('WhatsApp invoice dispatch warning:', wsErr.message);
+          });
+        });
       }
     }
 
@@ -839,13 +854,28 @@ export const collectDuePayment = async (req, res) => {
       return { invoice: updatedInvoice, payment: paymentRecord };
     });
 
-    // Trigger WhatsApp notification ONLY once payment is fully PAID
+    // Trigger WhatsApp notification in the background ONLY once payment is fully PAID
     let whatsappResult = null;
     if (result.invoice.paymentStatus === 'PAID') {
-      try {
-        whatsappResult = await sendWhatsAppInvoice(result.invoice);
-      } catch (wsErr) {
-        console.warn('WhatsApp collection dispatch warning:', wsErr.message);
+      const invoiceSnapshot = result.invoice;
+      const cleanPhone = String(invoiceSnapshot.customer?.phone || '').replace(/\D/g, '').slice(-10);
+      whatsappResult = cleanPhone.length === 10
+        ? {
+            success: true,
+            queued: true,
+            phone: `+91 ${cleanPhone}`,
+            message: `Payment collected! Invoice PDF queued for WhatsApp delivery to +91 ${cleanPhone}.`,
+          }
+        : {
+            success: false,
+            message: 'Invalid phone number: Customer must have a valid 10-digit mobile number.',
+          };
+      if (cleanPhone.length === 10) {
+        setImmediate(() => {
+          sendWhatsAppInvoice(invoiceSnapshot).catch((wsErr) => {
+            console.warn('WhatsApp collection dispatch warning:', wsErr.message);
+          });
+        });
       }
     }
 
