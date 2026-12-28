@@ -1,5 +1,5 @@
 /**
- * WhatsApp Notification Service for JJ Perfume ERP
+ * WhatsApp Notification Service for JI Perfume ERP
  * Integrates with WHATSAPP_API (Fast2SMS / Meta Cloud / Web API)
  * Sends electronic bill receipts directly to the customer's WhatsApp number.
  */
@@ -523,6 +523,16 @@ export async function checkAndSendLowStockAlerts(items) {
  */
 export async function sendWhatsAppInvoice(invoice) {
   try {
+    if (!invoice || invoice.paymentStatus !== 'PAID') {
+      const msg = `WhatsApp invoice PDF can only be sent after payment is PAID (current status: ${invoice?.paymentStatus || 'PENDING'}).`;
+      console.warn(`\x1b[33m[WhatsApp Skipped] Invoice #${invoice?.invoiceNumber || 'N/A'}: ${msg}\x1b[0m`);
+      return {
+        success: false,
+        skipped: true,
+        message: msg,
+      };
+    }
+
     const rawPhone = invoice.customer?.phone || invoice.customerPhone;
     const phone = sanitizeIndianPhone(rawPhone);
 
@@ -596,7 +606,7 @@ export async function sendWhatsAppInvoice(invoice) {
           formData.append(
             'file',
             new Blob([pdfBuffer], { type: 'application/pdf' }),
-            `JJ-Perfume-Invoice-${invoice.invoiceNumber}.pdf`
+            `JI-Perfume-Invoice-${invoice.invoiceNumber}.pdf`
           );
           formData.append('type', 'application/pdf');
           formData.append('messaging_product', 'whatsapp');
@@ -635,8 +645,8 @@ export async function sendWhatsAppInvoice(invoice) {
               type: 'document',
               document: {
                 id: pdfMediaId,
-                caption: `✨ *JJ PERFUME - OFFICIAL TAX INVOICE* ✨\n🧾 *Bill No:* ${invoice.invoiceNumber}\n👤 *Customer:* ${customerName}\n💰 *Amount Paid:* ₹${paidStr} (PAID IN FULL)\n📍 *Store:* ${invoice.store?.name || 'JJ Perfume'}, ${invoice.store?.city?.name || 'Mandvi'}\n\nThank you for choosing JJ Perfume! 🌸`,
-                filename: `JJ-Perfume-Invoice-${invoice.invoiceNumber}.pdf`,
+                caption: `✨ *JI PERFUME - OFFICIAL TAX INVOICE* ✨\n🧾 *Bill No:* ${invoice.invoiceNumber}\n👤 *Customer:* ${customerName}\n💰 *Amount Paid:* ₹${paidStr} (PAID IN FULL)\n📍 *Store:* ${invoice.store?.name || 'JI Perfume'}, ${invoice.store?.city?.name || 'Mandvi'}\n\nThank you for choosing JI Perfume! 🌸`,
+                filename: `JI-Perfume-Invoice-${invoice.invoiceNumber}.pdf`,
               },
             };
 
@@ -682,7 +692,7 @@ export async function sendWhatsAppInvoice(invoice) {
                         type: 'document',
                         document: {
                           id: pdfMediaId,
-                          filename: `JJ-Perfume-Invoice-${invoice.invoiceNumber}.pdf`,
+                          filename: `JI-Perfume-Invoice-${invoice.invoiceNumber}.pdf`,
                         },
                       },
                     ],

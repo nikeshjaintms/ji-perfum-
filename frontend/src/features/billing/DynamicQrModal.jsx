@@ -28,6 +28,7 @@ export default function DynamicQrModal({ invoiceData, onClose, onPrintInvoice, o
   const [copied, setCopied] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [utrInput, setUtrInput] = useState('');
+  const [currentInvoice, setCurrentInvoice] = useState(invoiceData);
   const [currentStatus, setCurrentStatus] = useState(invoiceData?.paymentStatus || 'PENDING');
   const [txRef, setTxRef] = useState(invoiceData?.payment?.transactionReference || '');
   const [whatsappState, setWhatsappState] = useState(invoiceData?.whatsapp || null);
@@ -71,6 +72,9 @@ export default function DynamicQrModal({ invoiceData, onClose, onPrintInvoice, o
       if (res.success) {
         setCurrentStatus(res.data.paymentStatus || 'PAID');
         setTxRef(res.data.transactionReference);
+        if (res.data.invoice) {
+          setCurrentInvoice(res.data.invoice);
+        }
         if (res.data.whatsapp) {
           setWhatsappState(res.data.whatsapp);
           if (!res.data.whatsapp.success) {
@@ -168,6 +172,9 @@ export default function DynamicQrModal({ invoiceData, onClose, onPrintInvoice, o
             // Trigger UI success state, print modals, or confetti
             setCurrentStatus('PAID');
             setTxRef(response.razorpay_payment_id);
+            if (verifyRes.data?.invoice) {
+              setCurrentInvoice(verifyRes.data.invoice);
+            }
             if (verifyRes.data?.whatsapp) {
               setWhatsappState(verifyRes.data.whatsapp);
             }
@@ -219,7 +226,7 @@ export default function DynamicQrModal({ invoiceData, onClose, onPrintInvoice, o
       // Auto-download PDF so cashier has it ready to attach in WhatsApp
       const link = document.createElement('a');
       link.href = pdfUrl;
-      link.download = `JJ-Perfume-Invoice-${invoiceData.invoiceNumber}.pdf`;
+      link.download = `JI-Perfume-Invoice-${invoiceData.invoiceNumber}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -237,7 +244,7 @@ export default function DynamicQrModal({ invoiceData, onClose, onPrintInvoice, o
   };
 
   const isPaid = currentStatus === 'PAID';
-  const isPartial = currentStatus === 'PARTIALLY_PAID' || creditAmount > 0;
+  const isPartial = currentStatus === 'PARTIALLY_PAID' || isCredit || (isSplit && creditAmount > 0);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/50 backdrop-blur-xs overflow-y-auto">
@@ -374,16 +381,31 @@ export default function DynamicQrModal({ invoiceData, onClose, onPrintInvoice, o
                 </p>
               </div>
 
-              {import.meta.env.VITE_ENABLE_RAZORPAY === 'true' && (
+              <div className="w-full flex flex-col gap-2">
+                {import.meta.env.VITE_ENABLE_RAZORPAY === 'true' && (
+                  <button
+                    type="button"
+                    onClick={handlePayWithRazorpay}
+                    className="w-full py-3 px-4 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-semibold rounded-lg text-sm shadow transition flex items-center justify-center space-x-2 cursor-pointer"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    <span>Open Razorpay Checkout</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={handlePayWithRazorpay}
-                  className="w-full py-3 px-4 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-semibold rounded-lg text-sm shadow transition flex items-center justify-center space-x-2 cursor-pointer"
+                  onClick={handleConfirmPayment}
+                  disabled={isConfirming}
+                  className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 disabled:cursor-wait text-white font-semibold rounded-lg text-sm shadow transition flex items-center justify-center space-x-2 cursor-pointer"
                 >
-                  <CreditCard className="w-4 h-4" />
-                  <span>Open Razorpay Checkout</span>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{isConfirming ? 'Confirming & Sending WhatsApp…' : 'Payment Done'}</span>
                 </button>
-              )}
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Clicking <strong className="text-slate-700">Payment Done</strong> marks the bill paid, sends the invoice PDF on WhatsApp, and unlocks PDF &amp; print buttons.
+              </p>
             </div>
           ) : (
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl w-full text-center">
@@ -506,34 +528,67 @@ export default function DynamicQrModal({ invoiceData, onClose, onPrintInvoice, o
             </div>
           )}
 
-          {/* Print & PDF Actions */}
-          <div className="w-full pt-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2 whitespace-nowrap">
-            <a
-              href={getInvoicePdfUrl(invoiceData.id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="py-2.5 px-3 bg-slate-900 hover:bg-black text-amber-400 hover:text-amber-300 rounded-md text-xs font-semibold flex items-center justify-center space-x-1.5 transition shadow-xs whitespace-nowrap"
-              title="Download or view official A4 Tax Invoice PDF"
-            >
-              <FileDown className="w-3.5 h-3.5 shrink-0" />
-              <span className="whitespace-nowrap">Download PDF Bill</span>
-            </a>
+          {/* Print & PDF Actions (enabled only after payment is PAID) */}
+          <div className="w-full pt-3 border-t border-slate-200 space-y-2">
+            {!isPaid && (
+              <p className="text-[11px] text-slate-500 text-center">
+                Complete payment to enable PDF download &amp; print buttons.
+              </p>
+            )}
+            <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-2 whitespace-nowrap">
+              {isPaid ? (
+                <a
+                  href={getInvoicePdfUrl(currentInvoice.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-3 bg-slate-900 hover:bg-black text-amber-400 hover:text-amber-300 rounded-md text-xs font-semibold flex items-center justify-center space-x-1.5 transition shadow-xs whitespace-nowrap"
+                  title="Download or view official A4 Tax Invoice PDF"
+                >
+                  <FileDown className="w-3.5 h-3.5 shrink-0" />
+                  <span className="whitespace-nowrap">Download PDF Bill</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="py-2.5 px-3 bg-slate-100 text-slate-400 rounded-md text-xs font-semibold flex items-center justify-center space-x-1.5 border border-slate-200 cursor-not-allowed opacity-60 whitespace-nowrap"
+                  title="Complete payment first to download PDF"
+                >
+                  <FileDown className="w-3.5 h-3.5 shrink-0" />
+                  <span className="whitespace-nowrap">Download PDF Bill</span>
+                </button>
+              )}
 
-            <button
-              onClick={() => onPrintInvoice(invoiceData)}
-              className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 rounded-md text-xs font-medium flex items-center justify-center space-x-1.5 border border-slate-200 transition whitespace-nowrap"
-            >
-              <Printer className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span className="whitespace-nowrap">A4 Tax Invoice</span>
-            </button>
+              <button
+                type="button"
+                disabled={!isPaid}
+                onClick={() => isPaid && onPrintInvoice(currentInvoice)}
+                className={`py-2.5 px-3 rounded-md text-xs font-medium flex items-center justify-center space-x-1.5 border border-slate-200 transition whitespace-nowrap ${
+                  isPaid
+                    ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 cursor-pointer'
+                    : 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-60'
+                }`}
+                title={isPaid ? 'View / Print A4 Tax Invoice' : 'Complete payment first to print invoice'}
+              >
+                <Printer className={`w-3.5 h-3.5 shrink-0 ${isPaid ? 'text-amber-600' : 'text-slate-400'}`} />
+                <span className="whitespace-nowrap">A4 Tax Invoice</span>
+              </button>
 
-            <button
-              onClick={() => onPrintReceipt(invoiceData)}
-              className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 rounded-md text-xs font-medium flex items-center justify-center space-x-2 border border-slate-200 transition whitespace-nowrap"
-            >
-              <Receipt className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-              <span className="whitespace-nowrap">Print receipt</span>
-            </button>
+              <button
+                type="button"
+                disabled={!isPaid}
+                onClick={() => isPaid && onPrintReceipt(currentInvoice)}
+                className={`py-2.5 px-3 rounded-md text-xs font-medium flex items-center justify-center space-x-2 border border-slate-200 transition whitespace-nowrap ${
+                  isPaid
+                    ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 cursor-pointer'
+                    : 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-60'
+                }`}
+                title={isPaid ? 'Print 80mm thermal receipt' : 'Complete payment first to print receipt'}
+              >
+                <Receipt className={`w-3.5 h-3.5 shrink-0 ${isPaid ? 'text-slate-600' : 'text-slate-400'}`} />
+                <span className="whitespace-nowrap">Print receipt</span>
+              </button>
+            </div>
           </div>
 
         </div>

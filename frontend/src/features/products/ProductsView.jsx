@@ -1279,7 +1279,7 @@ export default function ProductsView({
                       setFormData({ ...formData, name: e.target.value });
                       if (formErrors.name) setFormErrors((prev) => ({ ...prev, name: '' }));
                     }}
-                    placeholder="e.g. JJ Royal Oud Extreme"
+                    placeholder="e.g. JI Royal Oud Extreme"
                     className={`w-full px-3 py-2 rounded-md text-xs text-slate-900 focus:outline-none transition shadow-sm border ${
                       formErrors.name
                         ? 'border-rose-400 focus:border-rose-500 bg-rose-50/20'
@@ -1305,7 +1305,7 @@ export default function ProductsView({
                       setFormData({ ...formData, sku: e.target.value.toUpperCase() });
                       if (formErrors.sku) setFormErrors((prev) => ({ ...prev, sku: '' }));
                     }}
-                    placeholder="e.g. JJ-OUD-EXT"
+                    placeholder="e.g. JI-OUD-EXT"
                     className={`w-full px-3 py-2 rounded-md text-xs text-slate-900 tabular-nums focus:outline-none transition shadow-sm border ${
                       formErrors.sku
                         ? 'border-rose-400 focus:border-rose-500 bg-rose-50/20'

@@ -149,7 +149,7 @@ export default function LoginModal({ portalType = 'staff', onLoginSuccess }) {
               />
               <div className="hidden flex flex-col items-center">
                 <span className="font-serif text-xl sm:text-2xl font-bold text-[#2244A4] tracking-tight">JI PERFUME</span>
-                <span className="text-[9px] sm:text-[10px] tracking-[0.25em] text-[#D4AF37] font-semibold uppercase">HAUTE PARFUMERIE</span>
+                <span className="text-[9px] sm:text-[10px] tracking-[0.25em] text-[#D4AF37] font-semibold uppercase">FEEL THE CLASS</span>
               </div>
             </div>
 

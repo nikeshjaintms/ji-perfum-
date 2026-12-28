@@ -150,9 +150,9 @@ export const confirmPayment = async (req, res) => {
       },
     });
 
-    // Send WhatsApp bill to the customer upon payment success
+    // Send WhatsApp bill to the customer ONLY when invoice is PAID
     let whatsappResult = null;
-    if (updatedInvoice) {
+    if (updatedInvoice && updatedInvoice.paymentStatus === 'PAID') {
       try {
         whatsappResult = await sendWhatsAppInvoice(updatedInvoice);
         if (!whatsappResult?.success) {
@@ -295,14 +295,14 @@ export const verifyRazorpayPayment = async (req, res) => {
       });
     });
 
-    // 4. Trigger WhatsApp receipt
+    // 4. Trigger WhatsApp receipt ONLY when invoice is PAID
     let whatsappResult = null;
     const updatedInvoice = await prisma.invoice.findUnique({
       where: { id: invoiceId },
-      include: { customer: true, store: true, items: true, payments: true },
+      include: { customer: true, store: { include: { city: true } }, items: true, payments: true },
     });
 
-    if (updatedInvoice) {
+    if (updatedInvoice && updatedInvoice.paymentStatus === 'PAID') {
       whatsappResult = await sendWhatsAppInvoice(updatedInvoice).catch((err) => {
         console.error('WhatsApp dispatch error:', err.message);
         return { success: false, message: err.message };

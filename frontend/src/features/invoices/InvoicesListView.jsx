@@ -396,7 +396,7 @@ export default function InvoicesListView({ onOpenQrModal, onOpenPrintModal, stor
               </button>
             )}
 
-            {inv.customer?.phone && canSendWhatsApp && (
+            {inv.paymentStatus === 'PAID' && inv.customer?.phone && canSendWhatsApp && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();

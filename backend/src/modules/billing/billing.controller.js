@@ -269,25 +269,26 @@ export const createInvoice = async (req, res) => {
 
     const generateNextInvoiceNumber = async () => {
       const year = new Date().getFullYear();
-      const prefix = `JJ-${year}-`;
-      const latest = await prisma.invoice.findFirst({
-        where: { invoiceNumber: { startsWith: prefix } },
-        orderBy: { invoiceNumber: 'desc' },
+      const prefix = `JI-${year}-`;
+      const existingInvoices = await prisma.invoice.findMany({
+        where: {
+          OR: [
+            { invoiceNumber: { startsWith: `JI-${year}-` } },
+            { invoiceNumber: { startsWith: `JJ-${year}-` } },
+          ],
+        },
         select: { invoiceNumber: true },
       });
-      let nextSeq = 1;
-      if (latest?.invoiceNumber) {
-        const match = latest.invoiceNumber.match(new RegExp(`^JJ-${year}-(\\d+)$`));
+      let maxSeq = 0;
+      const seqRegex = new RegExp(`^(?:JI|JJ)-${year}-(\\d+)$`);
+      for (const inv of existingInvoices) {
+        const match = inv.invoiceNumber?.match(seqRegex);
         if (match) {
-          nextSeq = parseInt(match[1], 10) + 1;
-        } else {
-          const totalCount = await prisma.invoice.count();
-          nextSeq = totalCount + 1;
+          const seq = parseInt(match[1], 10);
+          if (seq > maxSeq) maxSeq = seq;
         }
-      } else {
-        const totalCount = await prisma.invoice.count();
-        nextSeq = totalCount + 1;
       }
+      const nextSeq = maxSeq > 0 ? maxSeq + 1 : (await prisma.invoice.count()) + 1;
       return `${prefix}${String(nextSeq).padStart(4, '0')}`;
     };
 
@@ -838,12 +839,14 @@ export const collectDuePayment = async (req, res) => {
       return { invoice: updatedInvoice, payment: paymentRecord };
     });
 
-    // Trigger WhatsApp notification for payment update
+    // Trigger WhatsApp notification ONLY once payment is fully PAID
     let whatsappResult = null;
-    try {
-      whatsappResult = await sendWhatsAppInvoice(result.invoice);
-    } catch (wsErr) {
-      console.warn('WhatsApp collection dispatch warning:', wsErr.message);
+    if (result.invoice.paymentStatus === 'PAID') {
+      try {
+        whatsappResult = await sendWhatsAppInvoice(result.invoice);
+      } catch (wsErr) {
+        console.warn('WhatsApp collection dispatch warning:', wsErr.message);
+      }
     }
 
     return res.json({
@@ -885,6 +888,13 @@ export const sendWhatsAppBill = async (req, res) => {
       return res.status(403).json({
         success: false,
         message: 'Forbidden: You do not have permission to send WhatsApp bills for another store.',
+      });
+    }
+
+    if (invoice.paymentStatus !== 'PAID') {
+      return res.status(400).json({
+        success: false,
+        message: `WhatsApp invoice PDF can only be sent after payment is PAID (current status: ${invoice.paymentStatus}).`,
       });
     }
 
@@ -931,7 +941,7 @@ export const getInvoicePdf = async (req, res) => {
     }
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="JJ-Perfume-Invoice-${invoice.invoiceNumber}.pdf"`);
+    res.setHeader('Content-Disposition', `inline; filename="JI-Perfume-Invoice-${invoice.invoiceNumber}.pdf"`);
     res.setHeader('Content-Length', pdfBuffer.length);
     return res.end(pdfBuffer);
   } catch (error) {

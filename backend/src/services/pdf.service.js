@@ -27,13 +27,49 @@ const CANDIDATE_LOGO_PATHS = [
   path.resolve(process.cwd(), 'assets/logo_transparent.png'),
 ];
 
-export function getLogoPath() {
-  for (const candidate of CANDIDATE_LOGO_PATHS) {
+// Candidate Unicode font paths (Noto Sans supports ₹ U+20B9)
+const CANDIDATE_FONT_REGULAR_PATHS = [
+  path.resolve(__dirname, '../../assets/fonts/NotoSans-Regular.ttf'),
+  path.resolve(process.cwd(), 'backend/assets/fonts/NotoSans-Regular.ttf'),
+  path.resolve(process.cwd(), 'assets/fonts/NotoSans-Regular.ttf'),
+];
+
+const CANDIDATE_FONT_BOLD_PATHS = [
+  path.resolve(__dirname, '../../assets/fonts/NotoSans-Bold.ttf'),
+  path.resolve(process.cwd(), 'backend/assets/fonts/NotoSans-Bold.ttf'),
+  path.resolve(process.cwd(), 'assets/fonts/NotoSans-Bold.ttf'),
+];
+
+function findFirstExistingPath(candidates) {
+  for (const candidate of candidates) {
     if (fs.existsSync(candidate)) {
       return candidate;
     }
   }
   return null;
+}
+
+function registerBrandFonts(doc) {
+  const regularPath = findFirstExistingPath(CANDIDATE_FONT_REGULAR_PATHS);
+  const boldPath = findFirstExistingPath(CANDIDATE_FONT_BOLD_PATHS);
+  if (regularPath && boldPath) {
+    doc.registerFont('BrandRegular', regularPath);
+    doc.registerFont('BrandBold', boldPath);
+    return {
+      regular: 'BrandRegular',
+      bold: 'BrandBold',
+      currencySymbol: '₹',
+    };
+  }
+  return {
+    regular: 'Helvetica',
+    bold: 'Helvetica-Bold',
+    currencySymbol: 'Rs. ',
+  };
+}
+
+export function getLogoPath() {
+  return findFirstExistingPath(CANDIDATE_LOGO_PATHS);
 }
 
 /**
@@ -120,7 +156,7 @@ export async function saveInvoicePdfLocally(invoice, pdfBuffer) {
     }
 
     const safeNumber = String(invoice.invoiceNumber || 'INV').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const filename = `JJ-Perfume-Invoice-${safeNumber}.pdf`;
+    const filename = `JI-Perfume-Invoice-${safeNumber}.pdf`;
     const filePath = path.join(INVOICES_DIR, filename);
 
     // If buffer was not passed, generate it
@@ -141,7 +177,7 @@ export async function saveInvoicePdfLocally(invoice, pdfBuffer) {
 }
 
 /**
- * Generate a luxury A4 Tax Invoice PDF buffer for JJ Perfume
+ * Generate a luxury A4 Tax Invoice PDF buffer for JI Perfume
  * @param {Object} invoice Invoice object with customer, store, items, payments
  * @returns {Promise<Buffer>}
  */
@@ -157,6 +193,9 @@ export function generateInvoicePdfBuffer(invoice) {
           Subject: 'Tax Invoice & Receipt',
         },
       });
+
+      const { regular: FONT_REGULAR, bold: FONT_BOLD, currencySymbol: RS } = registerBrandFonts(doc);
+      const formatMoney = (val) => `${RS}${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
 
       const buffers = [];
       doc.on('data', buffers.push.bind(buffers));
@@ -238,7 +277,7 @@ export function generateInvoicePdfBuffer(invoice) {
             .fillColor('#64748b')
             .fontSize(6.5)
             .font('Helvetica')
-            .text('HAUTE PARFUMERIE · LUXURY FRAGRANCE HOUSE', 46, 92, { characterSpacing: 0.5 });
+            .text('FEEL THE CLASS', 46, 92, { characterSpacing: 1.5 });
         } catch (imgErr) {
           console.warn('[PDF Service] Error drawing logo in PDF:', imgErr.message);
           doc
@@ -250,7 +289,7 @@ export function generateInvoicePdfBuffer(invoice) {
             .fillColor('#64748b')
             .fontSize(7.5)
             .font('Helvetica')
-            .text('HAUTE PARFUMERIE · LUXURY FRAGRANCE HOUSE', 48, 72, { characterSpacing: 1 });
+            .text('FEEL THE CLASS', 48, 72, { characterSpacing: 1.5 });
         }
       } else {
         doc
@@ -262,7 +301,7 @@ export function generateInvoicePdfBuffer(invoice) {
           .fillColor('#64748b')
           .fontSize(7.5)
           .font('Helvetica')
-          .text('HAUTE PARFUMERIE · LUXURY FRAGRANCE HOUSE', 48, 72, { characterSpacing: 1 });
+          .text('FEEL THE CLASS', 48, 72, { characterSpacing: 1.5 });
       }
 
       // Tax Invoice Title & Meta (Right side)
@@ -389,14 +428,14 @@ export function generateInvoicePdfBuffer(invoice) {
       doc
         .fillColor('#ffffff')
         .fontSize(7.5)
-        .font('Helvetica-Bold')
+        .font(FONT_BOLD)
         .text('#', 42, y + 6)
         .text('ITEM DESCRIPTION', 65, y + 6)
         .text('VOL', 260, y + 6)
         .text('QTY', 300, y + 6, { width: 30, align: 'right' })
-        .text('RATE (₹)', 340, y + 6, { width: 60, align: 'right' })
+        .text(`RATE (${RS.trim()})`, 340, y + 6, { width: 60, align: 'right' })
         .text('TAX (18%)', 410, y + 6, { width: 60, align: 'right' })
-        .text('AMOUNT (₹)', 480, y + 6, { width: 70, align: 'right' });
+        .text(`AMOUNT (${RS.trim()})`, 480, y + 6, { width: 70, align: 'right' });
 
       y += 20;
 
@@ -415,18 +454,18 @@ export function generateInvoicePdfBuffer(invoice) {
         doc
           .fillColor('#334155')
           .fontSize(8)
-          .font('Helvetica')
+          .font(FONT_REGULAR)
           .text(String(index + 1), 42, y + 7)
-          .font('Helvetica-Bold')
+          .font(FONT_BOLD)
           .fillColor('#0f172a')
           .text(pName, 65, y + 7, { width: 190, lineBreak: false })
-          .font('Helvetica')
+          .font(FONT_REGULAR)
           .fillColor('#475569')
           .text(vol, 260, y + 7)
           .text(String(qty), 300, y + 7, { width: 30, align: 'right' })
           .text(rate.toLocaleString('en-IN', { minimumFractionDigits: 2 }), 340, y + 7, { width: 60, align: 'right' })
           .text(taxVal.toLocaleString('en-IN', { minimumFractionDigits: 2 }), 410, y + 7, { width: 60, align: 'right' })
-          .font('Helvetica-Bold')
+          .font(FONT_BOLD)
           .fillColor('#0f172a')
           .text(lineTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 }), 480, y + 7, { width: 70, align: 'right' });
 
@@ -456,26 +495,26 @@ export function generateInvoicePdfBuffer(invoice) {
         doc
           .fillColor(color)
           .fontSize(isBold ? 9 : 8)
-          .font(isBold ? 'Helvetica-Bold' : 'Helvetica')
+          .font(isBold ? FONT_BOLD : FONT_REGULAR)
           .text(label, totalsBoxX + 10, ty)
           .text(val, totalsBoxX + 110, ty, { width: 105, align: 'right' });
         ty += 16;
       };
 
-      printRow('Subtotal', `₹${subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`);
+      printRow('Subtotal', formatMoney(subtotal));
       if (discount > 0) {
-        printRow('Discount', `- ₹${discount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, false, '#b45309');
+        printRow('Discount', `- ${formatMoney(discount)}`, false, '#b45309');
       }
-      printRow('CGST (9%)', `₹${(taxAmount / 2).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`);
-      printRow('SGST (9%)', `₹${(taxAmount / 2).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`);
+      printRow('CGST (9%)', formatMoney(taxAmount / 2));
+      printRow('SGST (9%)', formatMoney(taxAmount / 2));
 
       doc.rect(totalsBoxX, ty - 4, totalsBoxW, 26).fill('#0f172a');
       doc
         .fillColor('#f59e0b')
         .fontSize(10)
-        .font('Helvetica-Bold')
+        .font(FONT_BOLD)
         .text('GRAND TOTAL', totalsBoxX + 10, ty + 2)
-        .text(`₹${grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, totalsBoxX + 110, ty + 2, { width: 105, align: 'right' });
+        .text(formatMoney(grandTotal), totalsBoxX + 110, ty + 2, { width: 105, align: 'right' });
 
       // Left Box: Terms & Notes + Dynamic UPI QR
       doc
@@ -497,11 +536,27 @@ export function generateInvoicePdfBuffer(invoice) {
         .text('1. Goods once sold will not be returned or exchanged.', 46, y + 22, { width: termsWidth })
         .text('2. Store luxury perfumes away from direct sunlight.', 46, y + 33, { width: termsWidth })
         .text('3. Authentic luxury perfumery, bottled with care.', 46, y + 44, { width: termsWidth })
-        .text(`4. ${jurisdiction}`, 46, y + 55, { width: termsWidth })
+        .text(`4. ${jurisdiction}`, 46, y + 55, { width: termsWidth });
+
+      // Crisp vector checkmark for Paid line (standard fonts lack U+2713)
+      const paidY = y + 74;
+      doc
+        .save()
+        .lineWidth(1.2)
+        .strokeColor('#065f46')
+        .lineCap('round')
+        .lineJoin('round')
+        .moveTo(46, paidY + 5.5)
+        .lineTo(48.5, paidY + 8)
+        .lineTo(53.5, paidY + 2.5)
+        .stroke()
+        .restore();
+
+      doc
         .fillColor('#065f46')
-        .font('Helvetica-Bold')
+        .font(FONT_BOLD)
         .fontSize(8)
-        .text(`✓ Paid: ₹${paidAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`, 46, y + 74, { width: termsWidth });
+        .text(`Paid: ${formatMoney(paidAmount)}`, 57, paidY, { width: termsWidth - 11 });
 
       if (qrImageBuffer) {
         try {
@@ -647,7 +702,7 @@ export function generateLowStockPdfBuffer({ storeGroups = [], totalItems = 0, th
               .fillColor('#64748b')
               .fontSize(6)
               .font('Helvetica')
-              .text('HAUTE PARFUMERIE · LUXURY INVENTORY CONTROL', 42, 79, { characterSpacing: 0.5 });
+              .text('FEEL THE CLASS · INVENTORY CONTROL', 42, 79, { characterSpacing: 0.8 });
           } catch (e) {
             doc
               .fillColor('#0f172a')
@@ -658,7 +713,7 @@ export function generateLowStockPdfBuffer({ storeGroups = [], totalItems = 0, th
               .fillColor('#64748b')
               .fontSize(7)
               .font('Helvetica')
-              .text('HAUTE PARFUMERIE · LUXURY INVENTORY CONTROL', 47, 65, { characterSpacing: 1 });
+              .text('FEEL THE CLASS · INVENTORY CONTROL', 47, 65, { characterSpacing: 1 });
           }
         } else {
           doc
@@ -670,7 +725,7 @@ export function generateLowStockPdfBuffer({ storeGroups = [], totalItems = 0, th
             .fillColor('#64748b')
             .fontSize(7)
             .font('Helvetica')
-            .text('HAUTE PARFUMERIE · LUXURY INVENTORY CONTROL', 47, 65, { characterSpacing: 1 });
+            .text('FEEL THE CLASS · INVENTORY CONTROL', 47, 65, { characterSpacing: 1 });
         }
 
         doc

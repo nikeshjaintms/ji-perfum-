@@ -930,7 +930,7 @@ export default function StockInwardView({
                     required
                     value={inwardForm.supplierName}
                     onChange={(e) => setInwardForm({ ...inwardForm, supplierName: e.target.value })}
-                    placeholder="e.g. JJ Grasse Distillery / Kannauj Unit"
+                    placeholder="e.g. JI Grasse Distillery / Kannauj Unit"
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 focus:border-amber-500 rounded-xl text-xs text-slate-900 focus:outline-none"
                   />
                 </div>
@@ -1186,7 +1186,7 @@ export default function StockInwardView({
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                         <div className="flex items-center gap-2">
                           <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-700 flex items-center justify-center font-serif font-bold text-xs">
-                            JJ
+                            JI
                           </div>
                           <div>
                             <h4 className="font-serif font-bold text-slate-900 text-sm">{item.product?.name}</h4>

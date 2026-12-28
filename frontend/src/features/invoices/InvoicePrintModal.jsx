@@ -222,7 +222,7 @@ export default function InvoicePrintModal({ invoice, mode = 'a4', onClose }) {
 
           {/* WhatsApp, Print & Close */}
           <div className="flex items-center space-x-2">
-            {invoice.customer?.phone && (
+            {invoice.paymentStatus === 'PAID' && invoice.customer?.phone && (
               <button
                 type="button"
                 onClick={async () => {
@@ -236,7 +236,7 @@ export default function InvoicePrintModal({ invoice, mode = 'a4', onClose }) {
                     try {
                       const link = document.createElement('a');
                       link.href = pdfUrl;
-                      link.download = `JJ-Perfume-Invoice-${invoice.invoiceNumber}.pdf`;
+                      link.download = `JI-Perfume-Invoice-${invoice.invoiceNumber}.pdf`;
                       document.body.appendChild(link);
                       link.click();
                       document.body.removeChild(link);
