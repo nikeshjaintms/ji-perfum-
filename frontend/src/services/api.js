@@ -238,6 +238,10 @@ export const billingService = {
     const res = await api.post(`/billing/${id}/cancel`, { reason });
     return res.data;
   },
+  deleteInvoice: async (id) => {
+    const res = await api.delete(`/billing/${id}`);
+    return res.data;
+  },
   collectDue: async (id, payload) => {
     const res = await api.post(`/billing/${id}/collect-due`, payload);
     return res.data;

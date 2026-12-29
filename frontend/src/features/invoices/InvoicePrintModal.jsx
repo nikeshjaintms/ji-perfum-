@@ -17,7 +17,7 @@ export default function InvoicePrintModal({ invoice, mode = 'a4', onClose }) {
   if (!invoice) return null;
 
   // Resolve Store & City specific details
-  const store = invoice.store || {};
+  const store = invoice.store || invoice.cashier?.assignedStore || {};
   const city = store.city || {};
 
   const OFFICIAL_ADDRESS = '1st Floor, JI Perfume, shop no 118-119, Callista mall, below Hotel Deliza, near Pantaloons & La Pino’z Pizza, Baben, Bardoli, Gujarat 394601';
@@ -25,12 +25,13 @@ export default function InvoicePrintModal({ invoice, mode = 'a4', onClose }) {
   const OFFICIAL_GSTIN = '24FNQPP9253Q1ZS';
 
   const storeName = store.name || 'JI Perfume';
-  const storeAddress = (store.address && !store.address.includes('Heritage Bazar')) ? store.address : OFFICIAL_ADDRESS;
-  const storePhone = (store.phone && !store.phone.includes('98765 43210')) ? store.phone : OFFICIAL_PHONE;
-  const storeGstin = (store.gstin && !store.gstin.includes('24AABCJ1234F1Z5')) ? store.gstin : OFFICIAL_GSTIN;
+  const storeAddress = store.address || OFFICIAL_ADDRESS;
+  const storePhone = store.phone || OFFICIAL_PHONE;
+  const storeGstin = store.gstin || OFFICIAL_GSTIN;
+  const cityText = city.name || '';
   const stateName = city.state || 'Gujarat';
   const stateCode = city.stateCode || '24';
-  const jurisdictionText = city.jurisdictionText || 'Subject to Bardoli Jurisdiction.';
+  const jurisdictionText = city.jurisdictionText || (cityText ? `Subject to ${cityText} Jurisdiction.` : 'Subject to Local Jurisdiction.');
   const storeUpi = store.upiId || 'jjperfumes@icici';
 
   // Generate or resolve Dynamic QR code

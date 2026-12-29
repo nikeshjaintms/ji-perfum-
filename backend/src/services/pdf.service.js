@@ -205,25 +205,19 @@ export function generateInvoicePdfBuffer(invoice) {
       });
       doc.on('error', reject);
 
-      const store = invoice.store || {};
+      const store = invoice.store || invoice.cashier?.assignedStore || {};
       const city = store.city || {};
       const customer = invoice.customer || {};
 
       const storeName = store.name || process.env.STORE_NAME || OFFICIAL_STORE_NAME;
-      const storeAddress = (store.address && !store.address.includes('Heritage Bazar') && !store.address.includes('Linking Road'))
-        ? store.address
-        : (process.env.STORE_ADDRESS || OFFICIAL_STORE_ADDRESS);
-      const storePhone = (store.phone && !store.phone.includes('98765 43210'))
-        ? store.phone
-        : (process.env.STORE_PHONE || OFFICIAL_STORE_PHONE);
-      const storeGstin = (store.gstin && !store.gstin.includes('24AABCJ1234F1Z5') && !store.gstin.includes('27AABCJ1234F1Z5'))
-        ? store.gstin
-        : (process.env.STORE_GSTIN || OFFICIAL_STORE_GSTIN);
+      const storeAddress = store.address || process.env.STORE_ADDRESS || OFFICIAL_STORE_ADDRESS;
+      const storePhone = store.phone || process.env.STORE_PHONE || OFFICIAL_STORE_PHONE;
+      const storeGstin = store.gstin || process.env.STORE_GSTIN || OFFICIAL_STORE_GSTIN;
       const storeUpi = store.upiId || process.env.STORE_UPI_ID || 'jjperfumes@icici';
-      const cityName = (city.name && city.name !== 'Mandvi') ? city.name : 'Bardoli';
+      const cityName = city.name || '';
       const stateName = city.state || 'Gujarat';
       const stateCode = city.stateCode || '24';
-      const jurisdiction = city.jurisdictionText || `Subject to Bardoli Jurisdiction.`;
+      const jurisdiction = city.jurisdictionText || (cityName ? `Subject to ${cityName} Jurisdiction.` : 'Subject to Local Jurisdiction.');
 
       const dateObj = invoice.createdAt ? new Date(invoice.createdAt) : new Date();
       const dateStr = dateObj.toLocaleDateString('en-IN', {
@@ -323,11 +317,15 @@ export function generateInvoicePdfBuffer(invoice) {
         .font('Helvetica-Bold')
         .text(`GSTIN: ${storeGstin}`, 350, 77, { width: 195, align: 'right' });
 
+      const headerOutletLabel = cityName
+        ? (storeName.toLowerCase().includes(cityName.toLowerCase()) ? storeName : `${storeName}, ${cityName}`)
+        : storeName;
+
       doc
         .fillColor('#64748b')
         .fontSize(7.5)
         .font('Helvetica')
-        .text('Callista Mall, Baben, Bardoli', 350, 89, { width: 195, align: 'right' });
+        .text(headerOutletLabel, 350, 89, { width: 195, align: 'right' });
 
       // --- STORE & INVOICE DETAILS METADATA ---
       let y = 116;
@@ -353,7 +351,7 @@ export function generateInvoicePdfBuffer(invoice) {
         .fillColor('#0f172a')
         .fontSize(9)
         .font('Helvetica-Bold')
-        .text(storeName, 44, y + 23)
+        .text(storeName, 44, y + 23, { width: 238, lineBreak: false })
         .font('Helvetica')
         .fontSize(7)
         .fillColor('#475569')

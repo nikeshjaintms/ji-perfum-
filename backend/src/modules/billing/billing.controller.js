@@ -1,7 +1,9 @@
+import fs from 'fs';
+import path from 'path';
 import QRCode from 'qrcode';
 import { prisma } from '../../config/prisma.js';
 import { sendWhatsAppInvoice, sanitizeIndianPhone } from '../../services/whatsapp.service.js';
-import { generateInvoicePdfBuffer, saveInvoicePdfLocally } from '../../services/pdf.service.js';
+import { generateInvoicePdfBuffer, saveInvoicePdfLocally, INVOICES_DIR } from '../../services/pdf.service.js';
 import {
   evaluateStockTrackingInTx,
   dispatchLowStockWhatsAppNotification,
@@ -286,7 +288,7 @@ export const createInvoice = async (req, res) => {
           if (seq > maxSeq) maxSeq = seq;
         }
       }
-      const nextSeq = maxSeq > 0 ? maxSeq + 1 : (await prisma.invoice.count()) + 1;
+      const nextSeq = maxSeq + 1;
       return `${prefix}${String(nextSeq).padStart(4, '0')}`;
     };
 
@@ -343,7 +345,15 @@ export const createInvoice = async (req, res) => {
               items: true,
               customer: true,
               store: { include: { city: true } },
-              cashier: { select: { id: true, name: true, email: true, role: true } },
+              cashier: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            assignedStore: { include: { city: true } },
+          },
+        },
             },
           });
 
@@ -619,7 +629,14 @@ export const getInvoices = async (req, res) => {
         include: {
           customer: true,
           store: { include: { city: true } },
-          cashier: { select: { id: true, name: true, role: true } },
+          cashier: {
+            select: {
+              id: true,
+              name: true,
+              role: true,
+              assignedStore: { include: { city: true } },
+            },
+          },
           items: true,
           payments: true,
         },
@@ -655,7 +672,15 @@ export const getInvoiceById = async (req, res) => {
       include: {
         customer: true,
         store: { include: { city: true } },
-        cashier: { select: { id: true, name: true, email: true, role: true } },
+        cashier: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            assignedStore: { include: { city: true } },
+          },
+        },
         items: {
           include: {
             product: {
@@ -902,6 +927,15 @@ export const sendWhatsAppBill = async (req, res) => {
       include: {
         customer: true,
         store: { include: { city: true } },
+        cashier: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            assignedStore: { include: { city: true } },
+          },
+        },
         items: true,
         payments: true,
       },
@@ -950,6 +984,15 @@ export const getInvoicePdf = async (req, res) => {
       include: {
         customer: true,
         store: { include: { city: true } },
+        cashier: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            assignedStore: { include: { city: true } },
+          },
+        },
         items: true,
         payments: true,
       },
@@ -975,5 +1018,63 @@ export const getInvoicePdf = async (req, res) => {
   } catch (error) {
     console.error('getInvoicePdf error:', error);
     return res.status(500).json({ success: false, message: error.message || 'Failed to generate PDF invoice' });
+  }
+};
+
+/**
+ * Permanently delete an invoice WITHOUT restoring stock.
+ * Because invoice numbering computes max(existing sequence) + 1, deleting the latest
+ * invoice(s) automatically lets the next created invoice continue from that number.
+ */
+export const deleteInvoice = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const invoice = await prisma.invoice.findUnique({
+      where: { id },
+      select: { id: true, invoiceNumber: true, storeId: true },
+    });
+
+    if (!invoice) {
+      return res.status(404).json({ success: false, message: 'Invoice not found' });
+    }
+
+    // CASHIER restriction: Cannot delete invoices belonging to other outlets
+    if (req.user.role === 'CASHIER' && req.user.assignedStoreId && invoice.storeId !== req.user.assignedStoreId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: You do not have permission to delete invoices from another store.',
+      });
+    }
+
+    // Hard-delete invoice (cascades to InvoiceItem & Payment records); stock is NOT modified
+    await prisma.invoice.delete({ where: { id } });
+
+    // Clean up locally saved PDF files (best effort)
+    const safeNumber = String(invoice.invoiceNumber || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+    if (safeNumber) {
+      for (const prefix of ['JI-Perfume-Invoice-', 'JJ-Perfume-Invoice-']) {
+        const pdfPath = path.join(INVOICES_DIR, `${prefix}${safeNumber}.pdf`);
+        try {
+          if (fs.existsSync(pdfPath)) {
+            await fs.promises.unlink(pdfPath);
+          }
+        } catch (fsErr) {
+          console.warn('Failed to remove local invoice PDF on delete:', fsErr.message);
+        }
+      }
+    }
+
+    return res.json({
+      success: true,
+      message: `Invoice #${invoice.invoiceNumber} deleted successfully.`,
+      data: {
+        id: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+      },
+    });
+  } catch (error) {
+    console.error('deleteInvoice error:', error);
+    return res.status(500).json({ success: false, message: error.message || 'Failed to delete invoice' });
   }
 };

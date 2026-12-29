@@ -685,7 +685,7 @@ export default function PosBillingView({ selectedStore, onInvoiceCreated }) {
                   )}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3.5 max-h-[calc(100vh-14rem)] overflow-y-auto pr-1 py-1 no-scrollbar sm:overflow-y-auto">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3.5 py-1">
               {products.map((prod) => {
                 const inCartItem = cart.find((i) => i.product.id === prod.id);
                 const storeStock = prod.currentStoreStock !== undefined ? prod.currentStoreStock : prod.stockQuantity;
@@ -806,8 +806,25 @@ export default function PosBillingView({ selectedStore, onInvoiceCreated }) {
 
             {/* Pagination controls for grid view */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 bg-white p-2.5 rounded-xl border border-slate-200">
-              <div>
-                Showing <span className="font-medium text-slate-900">{totalProducts === 0 ? 0 : (page - 1) * pageSize + 1}</span> to <span className="font-medium text-slate-900">{Math.min(page * pageSize, totalProducts)}</span> of <span className="font-medium text-slate-900">{totalProducts}</span> fragrances
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div className="flex items-center space-x-1.5">
+                  <span className="text-slate-500 font-light text-[11px] sm:text-xs">Show:</span>
+                  <select
+                    id="pos-grid-page-size-select"
+                    value={pageSize}
+                    onChange={(e) => handlePageSizeChange(Number(e.target.value))}
+                    className="bg-white text-slate-800 border border-slate-200 focus:border-amber-500 rounded px-1.5 sm:px-2 py-1 text-xs focus:outline-none cursor-pointer shadow-2xs"
+                  >
+                    {[10, 25, 50].map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="border-l border-slate-200 pl-2 sm:pl-3">
+                  Showing <span className="font-medium text-slate-900">{totalProducts === 0 ? 0 : (page - 1) * pageSize + 1}</span> to <span className="font-medium text-slate-900">{Math.min(page * pageSize, totalProducts)}</span> of <span className="font-medium text-slate-900">{totalProducts}</span> fragrances
+                </div>
               </div>
               <div className="flex items-center space-x-1">
                 <button

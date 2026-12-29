@@ -30,6 +30,7 @@ export const DEFAULT_MODULES = [
     permissions: [
       { key: 'invoices:view', name: 'View Invoices', description: 'Search and inspect all customer bills and payment statuses' },
       { key: 'invoices:cancel', name: 'Cancel Invoices', description: 'Void or cancel generated invoices with stock reversion' },
+      { key: 'invoices:delete', name: 'Delete Invoices', description: 'Permanently delete invoices without restoring stock' },
       { key: 'invoices:whatsapp', name: 'Send WhatsApp Receipts', description: 'Deliver automated and manual WhatsApp tax invoice bills' },
       { key: 'invoices:print', name: 'Print Invoices & Thermal Receipts', description: 'Generate official A4 tax invoices and POS thermal printouts' },
     ],
@@ -104,7 +105,7 @@ export const SYSTEM_DEFAULT_ROLES = [
     permissions: [
       'dashboard:view', 'dashboard:export',
       'billing:create', 'billing:discount', 'billing:settle',
-      'invoices:view', 'invoices:cancel', 'invoices:whatsapp', 'invoices:print',
+      'invoices:view', 'invoices:cancel', 'invoices:delete', 'invoices:whatsapp', 'invoices:print',
       'products:view', 'products:create', 'products:edit', 'products:delete', 'products:stock',
       'inward:view', 'inward:create', 'inward:distribute',
       'categories:view', 'categories:manage',
@@ -122,7 +123,7 @@ export const SYSTEM_DEFAULT_ROLES = [
     permissions: [
       'dashboard:view', 'dashboard:export',
       'billing:create', 'billing:discount', 'billing:settle',
-      'invoices:view', 'invoices:cancel', 'invoices:whatsapp', 'invoices:print',
+      'invoices:view', 'invoices:cancel', 'invoices:delete', 'invoices:whatsapp', 'invoices:print',
       'products:view', 'products:create', 'products:edit', 'products:stock',
       'inward:view', 'inward:create', 'inward:distribute',
       'categories:view',
