@@ -383,7 +383,6 @@ export default function PosBillingView({ selectedStore, onInvoiceCreated }) {
       render: (_, prod) => (
         <div className="text-right whitespace-nowrap">
           <span className="font-semibold text-slate-900 whitespace-nowrap">₹{Number(prod.sellingPrice).toLocaleString('en-IN')}</span>
-          <span className="block text-[10px] text-slate-400 font-light whitespace-nowrap">+ 18% GST</span>
         </div>
       ),
     },
@@ -785,7 +784,6 @@ export default function PosBillingView({ selectedStore, onInvoiceCreated }) {
                         <span className="text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                           ₹{Number(prod.sellingPrice).toLocaleString('en-IN')}
                         </span>
-                        <span className="block text-[9px] text-slate-400 whitespace-nowrap">+ 18% GST</span>
                       </div>
 
                       <div className="text-right whitespace-nowrap">

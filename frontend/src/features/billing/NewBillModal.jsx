@@ -54,7 +54,6 @@ export default function NewBillModal({
     clearCart,
     subtotal,
     discountAmount,
-    taxAmount,
     grandTotal,
     numSplitCredit,
     splitTotalAllocated,
@@ -66,6 +65,10 @@ export default function NewBillModal({
   } = useCart();
 
   const [touched, setTouched] = useState({ name: false, phone: false });
+  const taxableAmount = Math.max(0, subtotal - discountAmount);
+  const netSubtotalAmount = Number((subtotal / 1.18).toFixed(2));
+  const netDiscountAmount = Number((discountAmount / 1.18).toFixed(2));
+  const includedGstAmount = Number((taxableAmount - (taxableAmount / 1.18)).toFixed(2));
 
   // Close on Escape key
   useEffect(() => {
@@ -342,7 +345,10 @@ export default function NewBillModal({
                     {item.product.name}
                   </span>
                   <span className="font-medium text-slate-900 text-right tabular-nums whitespace-nowrap">
-                    ₹{(Number(item.product.sellingPrice) * item.quantity).toLocaleString('en-IN')}
+                    {inr((Number(item.product.sellingPrice) * item.quantity) / 1.18)}
+                    <span className="block text-[10px] text-slate-400 font-normal whitespace-nowrap">
+                      GST 18% incl. {inr((Number(item.product.sellingPrice) * item.quantity) - ((Number(item.product.sellingPrice) * item.quantity) / 1.18))}
+                    </span>
                   </span>
                   <span className="flex items-center gap-1 text-slate-500 mt-1 whitespace-nowrap">
                     <button
@@ -368,7 +374,7 @@ export default function NewBillModal({
                       +
                     </button>
                     <span className="ml-2 text-xs tabular-nums whitespace-nowrap">
-                      × ₹{Number(item.product.sellingPrice).toLocaleString('en-IN')}
+                      × Net {inr(Number(item.product.sellingPrice) / 1.18)}
                     </span>
                   </span>
                   <button
@@ -427,11 +433,11 @@ export default function NewBillModal({
           )}
 
           <dl className="mt-4 space-y-1 text-xs sm:text-sm text-slate-600">
-            <div className="flex justify-between"><dt>Subtotal</dt><dd className="text-slate-900 tabular-nums whitespace-nowrap">{inr(subtotal)}</dd></div>
+            <div className="flex justify-between"><dt>Subtotal (net)</dt><dd className="text-slate-900 tabular-nums whitespace-nowrap">{inr(netSubtotalAmount)}</dd></div>
             {discountAmount > 0 && (
-              <div className="flex justify-between text-amber-700"><dt>Discount</dt><dd className="tabular-nums whitespace-nowrap">− {inr(discountAmount)}</dd></div>
+              <div className="flex justify-between text-amber-700"><dt>Discount (net)</dt><dd className="tabular-nums whitespace-nowrap">− {inr(netDiscountAmount)}</dd></div>
             )}
-            <div className="flex justify-between"><dt>CGST 9% + SGST 9%</dt><dd className="text-slate-900 tabular-nums whitespace-nowrap">{inr(taxAmount)}</dd></div>
+            <div className="flex justify-between"><dt>GST 18% included</dt><dd className="text-slate-900 tabular-nums whitespace-nowrap">{inr(includedGstAmount)}</dd></div>
           </dl>
 
           <div className="slip-rule my-3" />

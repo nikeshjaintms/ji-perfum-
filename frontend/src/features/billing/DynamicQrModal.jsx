@@ -365,7 +365,6 @@ export default function DynamicQrModal({ invoiceData, onClose, onPrintInvoice, o
             </div>
             <div className="text-xs text-slate-500 mt-0.5 font-light">
               {creditAmount > 0 && <span className="text-rose-500 font-medium mr-1.5">Due: ₹{creditAmount.toFixed(2)} •</span>}
-              Inclusive of 18% GST (CGST 9% + SGST 9%)
             </div>
           </div>
                     {/* Razorpay Online Payment Box */}

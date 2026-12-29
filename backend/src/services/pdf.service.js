@@ -434,7 +434,6 @@ export function generateInvoicePdfBuffer(invoice) {
         .text('VOL', 260, y + 6)
         .text('QTY', 300, y + 6, { width: 30, align: 'right' })
         .text(`RATE (${RS.trim()})`, 340, y + 6, { width: 60, align: 'right' })
-        .text('TAX (18%)', 410, y + 6, { width: 60, align: 'right' })
         .text(`AMOUNT (${RS.trim()})`, 480, y + 6, { width: 70, align: 'right' });
 
       y += 20;
@@ -446,7 +445,6 @@ export function generateInvoicePdfBuffer(invoice) {
         const qty = item.quantity || 1;
         const rate = Number(item.unitPrice || 0);
         const lineTotal = Number(item.totalAmount || (rate * qty));
-        const taxVal = Number((lineTotal * 0.18).toFixed(2));
 
         const isEven = index % 2 === 0;
         doc.rect(36, y, 523, 22).fill(isEven ? '#ffffff' : '#f8fafc');
@@ -464,7 +462,6 @@ export function generateInvoicePdfBuffer(invoice) {
           .text(vol, 260, y + 7)
           .text(String(qty), 300, y + 7, { width: 30, align: 'right' })
           .text(rate.toLocaleString('en-IN', { minimumFractionDigits: 2 }), 340, y + 7, { width: 60, align: 'right' })
-          .text(taxVal.toLocaleString('en-IN', { minimumFractionDigits: 2 }), 410, y + 7, { width: 60, align: 'right' })
           .font(FONT_BOLD)
           .fillColor('#0f172a')
           .text(lineTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 }), 480, y + 7, { width: 70, align: 'right' });
@@ -477,7 +474,6 @@ export function generateInvoicePdfBuffer(invoice) {
       y += 10;
       const subtotal = Number(invoice.subtotal || 0);
       const discount = Number(invoice.discountAmount || 0);
-      const taxAmount = Number(invoice.taxAmount || 0);
       const grandTotal = Number(invoice.grandTotal || 0);
       const paidAmount = Number(invoice.paidAmount || grandTotal);
 
@@ -505,8 +501,6 @@ export function generateInvoicePdfBuffer(invoice) {
       if (discount > 0) {
         printRow('Discount', `- ${formatMoney(discount)}`, false, '#b45309');
       }
-      printRow('CGST (9%)', formatMoney(taxAmount / 2));
-      printRow('SGST (9%)', formatMoney(taxAmount / 2));
 
       doc.rect(totalsBoxX, ty - 4, totalsBoxW, 26).fill('#0f172a');
       doc

@@ -165,10 +165,7 @@ export function CartProvider({ children }) {
   }, [discountType, discountValue, subtotal]);
 
   const taxableAmount = useMemo(() => Math.max(0, subtotal - discountAmount), [subtotal, discountAmount]);
-  const taxAmount = useMemo(() => (taxableAmount * 18) / 100, [taxableAmount]);
-  const cgstAmount = useMemo(() => taxAmount / 2, [taxAmount]);
-  const sgstAmount = useMemo(() => taxAmount / 2, [taxAmount]);
-  const grandTotal = useMemo(() => Number((taxableAmount + taxAmount).toFixed(2)), [taxableAmount, taxAmount]);
+  const grandTotal = useMemo(() => Number(taxableAmount.toFixed(2)), [taxableAmount]);
 
   // Multi-Tender Split Calculation Helpers
   const numSplitCash = Number(splitCash) || 0;
@@ -360,9 +357,6 @@ export function CartProvider({ children }) {
     subtotal,
     discountAmount,
     taxableAmount,
-    taxAmount,
-    cgstAmount,
-    sgstAmount,
     grandTotal,
     numSplitCash,
     numSplitUpi,

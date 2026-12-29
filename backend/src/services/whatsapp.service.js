@@ -32,7 +32,6 @@ export function formatInvoiceWhatsAppMessage(invoice) {
   const grandTotal = Number(invoice.grandTotal || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 });
   const subtotal = Number(invoice.subtotal || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 });
   const discountAmount = Number(invoice.discountAmount || 0);
-  const taxAmount = Number(invoice.taxAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 });
   const paidAmount = Number(invoice.paidAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 });
   const dueAmount = Number(invoice.dueAmount || 0);
 
@@ -82,8 +81,7 @@ Thank you for shopping at *${storeName} (${city})*!
 ${itemsText}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 *Subtotal:* ₹${subtotal}
-${discountLine}*GST (18%):* ₹${taxAmount}
-*GRAND TOTAL: ₹${grandTotal}*
+${discountLine}*GRAND TOTAL: ₹${grandTotal}*
 *AMOUNT PAID: ₹${paidAmount}*
 ${dueLine}━━━━━━━━━━━━━━━━━━━━━━━━━━
 ${pdfDownloadLine}📍 *Outlet:* ${storeName}, ${city}

@@ -155,13 +155,11 @@ export const createInvoice = async (req, res) => {
 
     const taxableAmount = Number((subtotal - discountAmount).toFixed(2));
 
-    // GST: 18% standard for luxury perfumery (9% CGST + 9% SGST)
-    const taxRate = 18.00;
-    const taxAmount = Number(((taxableAmount * taxRate) / 100).toFixed(2));
-    const cgstAmount = Number((taxAmount / 2).toFixed(2));
-    const sgstAmount = Number((taxAmount - cgstAmount).toFixed(2));
-
-    const grandTotal = Number((taxableAmount + taxAmount).toFixed(2));
+    const taxRate = 0;
+    const taxAmount = 0;
+    const cgstAmount = 0;
+    const sgstAmount = 0;
+    const grandTotal = taxableAmount;
 
     // 4. Resolve Customer
     let resolvedCustomerId = customerId || null;

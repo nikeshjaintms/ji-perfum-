@@ -365,6 +365,17 @@ export const updateProduct = async (req, res) => {
 
     const updatePayload = {};
     if (data.name) updatePayload.name = data.name.trim();
+    if (data.sku !== undefined) {
+      const trimmedSku = data.sku.trim().toUpperCase();
+      if (!trimmedSku) {
+        return res.status(400).json({ success: false, message: 'SKU code is required.' });
+      }
+      const existingSku = await prisma.product.findUnique({ where: { sku: trimmedSku } });
+      if (existingSku && existingSku.id !== id) {
+        return res.status(400).json({ success: false, message: 'SKU already exists.' });
+      }
+      updatePayload.sku = trimmedSku;
+    }
     if (data.brand !== undefined) updatePayload.brand = data.brand ? data.brand.trim() : 'J I PERFUME';
     if (data.imageUrl !== undefined) updatePayload.imageUrl = data.imageUrl ? data.imageUrl.trim() : null;
     if (data.barcode !== undefined) updatePayload.barcode = data.barcode ? data.barcode.trim() : null;
@@ -436,6 +447,9 @@ export const updateProduct = async (req, res) => {
     });
   } catch (error) {
     console.error('updateProduct error:', error);
+    if (error.code === 'P2002' && error.meta?.target?.includes('sku')) {
+      return res.status(400).json({ success: false, message: 'SKU already exists.' });
+    }
     return res.status(500).json({ success: false, message: 'Failed to update product' });
   }
 };
