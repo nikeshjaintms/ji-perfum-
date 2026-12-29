@@ -16,6 +16,15 @@ export default function ShopifyDashboardView() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedOrder(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -240,9 +249,15 @@ export default function ShopifyDashboardView() {
                   </tr>
                 ) : (
                   importedOrders.map((o) => (
-                    <tr key={o.id} className="hover:bg-slate-50">
+                    <tr
+                      key={o.id}
+                      onClick={() => setSelectedOrder(o)}
+                      className="hover:bg-slate-50 cursor-pointer transition"
+                    >
                       <td className="px-4 py-2.5 font-medium text-slate-800">{o.invoiceNumber}</td>
-                      <td className="px-4 py-2.5 text-slate-500">{o.shopifyOrderNumber || o.shopifyOrderId}</td>
+                      <td className="px-4 py-2.5 text-slate-500">
+                        {o.customerName || o.shopifyOrderNumber || o.shopifyOrderId}
+                      </td>
                       <td className="px-4 py-2.5 text-right font-semibold">₹{Number(o.grandTotal).toFixed(2)}</td>
                       <td className="px-4 py-2.5 text-right">
                         <span
@@ -263,6 +278,88 @@ export default function ShopifyDashboardView() {
           </div>
         </div>
       </div>
+
+      {/* Order Detail Modal */}
+      {selectedOrder && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          onClick={() => setSelectedOrder(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Shopify Order {selectedOrder.shopifyOrderNumber}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  ID: {selectedOrder.shopifyOrderId} ·{' '}
+                  {selectedOrder.createdAt ? new Date(selectedOrder.createdAt).toLocaleString() : '—'}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedOrder(null)}
+                className="text-xs text-slate-500 hover:text-slate-800 px-2 py-1 rounded border border-slate-200 cursor-pointer"
+              >
+                Close (Esc)
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <div>
+                  <span className="text-slate-400 block">Customer</span>
+                  <span className="font-semibold text-slate-800">{selectedOrder.customerName || 'Guest'}</span>
+                  {selectedOrder.customerEmail && (
+                    <span className="block text-[11px] text-slate-500">{selectedOrder.customerEmail}</span>
+                  )}
+                </div>
+                <div className="text-right">
+                  <span className="text-slate-400 block">Status</span>
+                  <span className="font-semibold text-slate-800">{selectedOrder.paymentStatus}</span>
+                  <span className="block text-[11px] text-slate-500">
+                    Fulfillment: {selectedOrder.fulfillmentStatus || 'Unfulfilled'}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-semibold text-slate-700 mb-2">Line Items</h4>
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-500">
+                      <tr>
+                        <th className="px-3 py-2">Item</th>
+                        <th className="px-3 py-2">SKU</th>
+                        <th className="px-3 py-2 text-right">Qty</th>
+                        <th className="px-3 py-2 text-right">Price</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(selectedOrder.lineItems || []).map((item, idx) => (
+                        <tr key={idx}>
+                          <td className="px-3 py-2 font-medium text-slate-800">{item.title}</td>
+                          <td className="px-3 py-2 text-slate-500">{item.sku || '—'}</td>
+                          <td className="px-3 py-2 text-right">{item.quantity}</td>
+                          <td className="px-3 py-2 text-right">₹{Number(item.price || 0).toFixed(2)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-6 pt-2 border-t border-slate-100 text-slate-600">
+                <div>Subtotal: <strong className="text-slate-900">₹{Number(selectedOrder.subtotal || 0).toFixed(2)}</strong></div>
+                <div>Tax: <strong className="text-slate-900">₹{Number(selectedOrder.taxAmount || 0).toFixed(2)}</strong></div>
+                <div>Total: <strong className="text-emerald-700">₹{Number(selectedOrder.grandTotal || 0).toFixed(2)}</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

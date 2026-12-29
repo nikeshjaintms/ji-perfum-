@@ -260,30 +260,14 @@ export async function syncInventoryToShopify({ storeId } = {}) {
   return { locationId: primaryLocationId, syncedCount: synced.length, synced };
 }
 
-export async function pullOrdersFromShopify({ cashierId, storeId } = {}) {
+export async function pullOrdersFromShopify() {
   const data = await shopifyRequest('/orders.json?status=any&limit=50');
   const orders = data.orders || [];
-
-  let fallbackCashierId = cashierId;
-  if (!fallbackCashierId) {
-    const adminUser = await prisma.user.findFirst({
-      where: { isActive: true },
-      select: { id: true },
-      orderBy: { createdAt: 'asc' },
-    });
-    fallbackCashierId = adminUser?.id;
-  }
-
-  if (!fallbackCashierId) {
-    const err = new Error('No active user found to assign imported Shopify invoices');
-    err.statusCode = 400;
-    throw err;
-  }
 
   const imported = [];
   for (const order of orders) {
     const shopifyOrderId = String(order.id);
-    const existing = await prisma.invoice.findUnique({
+    const existing = await prisma.shopifyOrder.findUnique({
       where: { shopifyOrderId },
       select: { id: true },
     });
@@ -295,52 +279,46 @@ export async function pullOrdersFromShopify({ cashierId, storeId } = {}) {
       if (!item.sku) continue;
       const product = await prisma.product.findUnique({
         where: { sku: item.sku },
-        select: { id: true, name: true, sku: true, taxRate: true },
+        select: { id: true, name: true, sku: true },
       });
       if (!product) continue;
 
-      const qty = Number(item.quantity) || 1;
-      const unitPrice = Number(item.price) || 0;
-      const totalAmount = unitPrice * qty;
       matchedItems.push({
         productId: product.id,
         productName: product.name,
         sku: product.sku,
-        quantity: qty,
-        unitPrice,
-        taxRate: Number(product.taxRate) || 18,
-        taxAmount: 0,
-        totalAmount,
+        quantity: Number(item.quantity) || 1,
+        unitPrice: Number(item.price) || 0,
       });
     }
 
-    if (matchedItems.length === 0) continue;
-
-    const subtotal = Number(order.subtotal_price) || matchedItems.reduce((s, i) => s + i.totalAmount, 0);
+    const subtotal = Number(order.subtotal_price) || 0;
     const taxAmount = Number(order.total_tax) || 0;
     const grandTotal = Number(order.total_price) || subtotal + taxAmount;
-    const isPaid = order.financial_status === 'paid';
+    const shopifyOrderNumber = order.name || `#${order.order_number || shopifyOrderId}`;
+    const customerName = order.customer
+      ? `${order.customer.first_name || ''} ${order.customer.last_name || ''}`.trim() || null
+      : null;
 
     const created = await prisma.$transaction(async (tx) => {
-      const invoice = await tx.invoice.create({
+      const savedOrder = await tx.shopifyOrder.create({
         data: {
-          invoiceNumber: `SHP-${order.order_number || shopifyOrderId}`,
-          cashierId: fallbackCashierId,
-          storeId: storeId || null,
+          shopifyOrderId,
+          shopifyOrderNumber,
+          customerName,
+          customerEmail: order.email || order.customer?.email || null,
           subtotal,
-          taxableAmount: subtotal,
           taxAmount,
           grandTotal,
-          paidAmount: isPaid ? grandTotal : 0,
-          dueAmount: isPaid ? 0 : grandTotal,
-          paymentStatus: isPaid ? 'PAID' : 'PENDING',
-          paymentMethod: 'ONLINE',
-          notes: `Imported from Shopify Order #${order.order_number || shopifyOrderId}`,
-          shopifyOrderId,
-          shopifyOrderNumber: order.name || `#${order.order_number || shopifyOrderId}`,
-          items: {
-            create: matchedItems,
-          },
+          financialStatus: order.financial_status || 'pending',
+          fulfillmentStatus: order.fulfillment_status || null,
+          lineItemsJson: lineItems.map((li) => ({
+            sku: li.sku || null,
+            title: li.title,
+            quantity: li.quantity,
+            price: li.price,
+          })),
+          orderDate: order.created_at ? new Date(order.created_at) : new Date(),
         },
       });
 
@@ -351,12 +329,12 @@ export async function pullOrdersFromShopify({ cashierId, storeId } = {}) {
         });
       }
 
-      return invoice;
+      return savedOrder;
     });
 
     imported.push({
-      invoiceId: created.id,
-      invoiceNumber: created.invoiceNumber,
+      id: created.id,
+      shopifyOrderNumber: created.shopifyOrderNumber,
       shopifyOrderId,
       grandTotal,
     });
@@ -384,18 +362,22 @@ export async function getShopifyDashboardData() {
       orderBy: { lastShopifySyncAt: 'desc' },
       take: 50,
     }),
-    prisma.invoice.findMany({
-      where: { shopifyOrderId: { not: null } },
+    prisma.shopifyOrder.findMany({
       select: {
         id: true,
-        invoiceNumber: true,
         shopifyOrderId: true,
         shopifyOrderNumber: true,
+        customerName: true,
+        customerEmail: true,
+        subtotal: true,
+        taxAmount: true,
         grandTotal: true,
-        paymentStatus: true,
-        createdAt: true,
+        financialStatus: true,
+        fulfillmentStatus: true,
+        lineItemsJson: true,
+        orderDate: true,
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { orderDate: 'desc' },
       take: 50,
     }),
     prisma.product.count({ where: { isActive: true } }),
@@ -410,6 +392,20 @@ export async function getShopifyDashboardData() {
       storeDomain: (process.env.SHOPIFY_STORE_DOMAIN || '').trim(),
     },
     syncedProducts,
-    importedOrders,
+    importedOrders: importedOrders.map((o) => ({
+      id: o.id,
+      invoiceNumber: o.shopifyOrderNumber,
+      shopifyOrderId: o.shopifyOrderId,
+      shopifyOrderNumber: o.shopifyOrderNumber,
+      customerName: o.customerName,
+      customerEmail: o.customerEmail,
+      subtotal: o.subtotal,
+      taxAmount: o.taxAmount,
+      grandTotal: o.grandTotal,
+      paymentStatus: (o.financialStatus || 'pending').toUpperCase(),
+      fulfillmentStatus: o.fulfillmentStatus,
+      lineItems: Array.isArray(o.lineItemsJson) ? o.lineItemsJson : [],
+      createdAt: o.orderDate,
+    })),
   };
 }
